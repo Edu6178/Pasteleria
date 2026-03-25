@@ -13,67 +13,84 @@ class AuthController extends Controller
     // 1. PROCESAR LOGIN
     public function ingresar(Request $request)
     {
-        // Validamos que vengan los datos
         $request->validate([
             'correo' => 'required|email',
             'password' => 'required'
         ]);
 
-        // Intentamos iniciar sesión
         $credenciales = [
             'correo' => $request->correo,
             'password' => $request->password
         ];
 
-        // Auth::attempt busca en tu tabla 'cuentas'
         if (Auth::attempt($credenciales)) {
             $request->session()->regenerate();
+            $cuenta = Auth::user();
 
-            // SI EL LOGIN ES CORRECTO, TE MANDA A LA RUTA DASHBOARD
+            // SEGURIDAD: Si es empleado y no está aprobado, lo sacamos al login de nuevo
+            if (strtolower($cuenta->rol->nombre_rol) === 'empleado' && $cuenta->aprobado == 0) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                return back()->withErrors([
+                    'correo' => 'Tu cuenta de empleado aún está en revisión por un administrador.',
+                ]);
+            }
+
             return redirect()->route('dashboard');
         }
 
-        // Si falla, te regresa al login con un error
         return back()->withErrors([
             'correo' => 'El correo o la contraseña son incorrectos.',
         ])->withInput($request->only('correo'));
     }
 
-    // 2. PROCESAR REGISTRO (¡La función que nos faltaba!)
+    // 2. PROCESAR REGISTRO
     public function registrar(Request $request)
     {
-        // Validamos los datos del formulario
         $request->validate([
             'nombre' => 'required|string|max:50',
             'apellido_p' => 'required|string|max:50',
             'correo' => 'required|email|unique:cuentas,correo',
-            'password' => 'required|min:3|confirmed' // "confirmed" verifica que coincida con password_confirmation
+            'password' => 'required|min:3|confirmed'
         ]);
 
-        // 1. Crear a la Persona primero
+        // Verificamos si marcó la casilla
+        $esEmpleado = $request->has('soy_empleado');
+
+        // Buscamos los roles en la base de datos
+        $rolID = 1; // Por defecto Cliente
+        if ($esEmpleado) {
+            $rolEmpleado = Rol::where('nombre_rol', 'Empleado')->first();
+            $rolID = $rolEmpleado ? $rolEmpleado->id : 2;
+        } else {
+            $rolCliente = Rol::where('nombre_rol', 'Cliente')->first();
+            $rolID = $rolCliente ? $rolCliente->id : 1;
+        }
+
         $persona = Persona::create([
             'nombre' => $request->nombre,
             'apellido_p' => $request->apellido_p,
-            'apellido_m' => '', // Lo dejamos en blanco por ahora
+            'apellido_m' => '',
             'telefono' => null
         ]);
 
-        // 2. Buscar el ID del rol "Cliente" (ID 1 según tu BD)
-        $rolCliente = Rol::where('nombre_rol', 'Cliente')->first();
-
-        // 3. Crear la Cuenta
         $cuenta = Cuenta::create([
             'correo' => $request->correo,
-            'password' => Hash::make($request->password), // SIEMPRE ENCRIPTAR
-            'username' => explode('@', $request->correo)[0] . rand(100,999), // Username automático
-            'rol_id' => $rolCliente ? $rolCliente->id : 1,
-            'persona_id' => $persona->id
+            'password' => \Illuminate\Support\Facades\Hash::make($request->password),
+            'username' => explode('@', $request->correo)[0] . rand(100,999),
+            'rol_id' => $rolID,
+            'persona_id' => $persona->id,
+            'aprobado' => $esEmpleado ? 0 : 1 // Si es empleado entra bloqueado (0)
         ]);
 
-        // 4. Iniciar sesión automáticamente al registrarse
         Auth::login($cuenta);
 
-        // 5. Redirigir a su panel
+        // REDIRECCIÓN MÁGICA
+        if ($esEmpleado) {
+            return redirect()->route('pendiente.aprobacion');
+        }
+
         return redirect()->route('dashboard');
     }
 

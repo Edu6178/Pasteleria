@@ -6,7 +6,8 @@ class Cuenta extends Authenticatable {
     protected $table = 'cuentas';
     public $timestamps = false;
 
-    protected $fillable = ['correo', 'password', 'username', 'rol_id', 'persona_id'];
+    // Agregamos 'aprobado' al final de esta lista
+    protected $fillable = ['correo', 'password', 'username', 'rol_id', 'persona_id', 'aprobado'];
     protected $hidden = ['password'];
 
     public function rol() {

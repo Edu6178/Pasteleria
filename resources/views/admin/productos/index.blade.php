@@ -36,7 +36,7 @@
         </div>
     @endif
 
-    <!-- NUEVO: BARRA DE BÚSQUEDA Y FILTROS -->
+    <!-- BARRA DE BÚSQUEDA Y FILTROS -->
     <div class="bg-white p-4 rounded-3xl shadow-sm border border-pink-50 mb-6 flex flex-col md:flex-row gap-4 items-center">
         <!-- Buscador por Texto -->
         <div class="relative w-full md:w-1/2">
@@ -66,7 +66,7 @@
                 <thead>
                 <tr class="bg-fondo-suave text-gray-500 text-xs uppercase tracking-wider">
                     <th class="px-6 py-4 font-bold rounded-tl-lg">Foto</th>
-                    <th class="px-6 py-4 font-bold">Nombre del Pastel</th>
+                    <th class="px-6 py-4 font-bold">Pastel y Detalles</th>
                     <th class="px-6 py-4 font-bold">Categoría</th>
                     <th class="px-6 py-4 font-bold">Precio</th>
                     <th class="px-6 py-4 font-bold text-center">Stock</th>
@@ -75,7 +75,6 @@
                 </thead>
                 <tbody id="tablaProductos" class="text-sm divide-y divide-pink-50">
                 @forelse($productos as $producto)
-                    <!-- Añadimos clases para identificar la fila y buscar en ella -->
                     <tr class="hover:bg-fondo-suave/50 transition-colors group item-producto">
                         <td class="px-6 py-4">
                             @if($producto->foto)
@@ -91,9 +90,24 @@
                                 </div>
                             @endif
                         </td>
-                        <!-- Marcamos la celda del nombre -->
-                        <td class="px-6 py-4 font-bold text-gray-700 nombre-prod">{{ $producto->nombre_p }}</td>
-                        <!-- Marcamos la celda de la categoría y guardamos su valor limpio en un atributo data -->
+                        <!-- NOMBRE, DESCRIPCIÓN Y PROMOCIONES -->
+                        <td class="px-6 py-4">
+                            <div class="font-bold text-gray-700 nombre-prod">{{ $producto->nombre_p }}</div>
+                            @if($producto->descripcion)
+                                <div class="text-xs text-gray-400 mt-1 line-clamp-2" title="{{ $producto->descripcion }}">{{ $producto->descripcion }}</div>
+                            @endif
+
+                            <!-- Banderitas de Promoción -->
+                            @if($producto->promociones && $producto->promociones->isNotEmpty())
+                                <div class="mt-2 flex flex-wrap gap-1">
+                                    @foreach($producto->promociones as $promo)
+                                        <span class="bg-rosa-fuerte text-white px-2 py-0.5 rounded-full text-[10px] font-bold shadow-sm flex items-center gap-1">
+                                            <i class="fas fa-tag"></i> {{ $promo->nombre_promo }} (-{{ $promo->descuento }}%)
+                                        </span>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </td>
                         <td class="px-6 py-4 text-gray-500 cat-prod" data-categoria="{{ strtolower($producto->categoria ? $producto->categoria->tipo_categoria : 'sin categoría') }}">
                                 <span class="bg-rosa-claro text-rosa-fuerte px-3 py-1 rounded-full text-xs font-bold">
                                     {{ $producto->categoria ? $producto->categoria->tipo_categoria : 'Sin categoría' }}
@@ -106,7 +120,8 @@
                                 </span>
                         </td>
                         <td class="px-6 py-4 flex justify-center gap-2">
-                            <button onclick="abrirModal('editar', {{ $producto->id }}, '{{ addslashes($producto->nombre_p) }}', {{ $producto->precio }}, {{ $producto->stock }}, {{ $producto->categoria_id ?? 'null' }}, '{{ $producto->foto ? asset('storage/' . $producto->foto) : '' }}')" class="w-8 h-8 rounded-xl bg-yellow-100 text-yellow-600 flex items-center justify-center hover:bg-yellow-200 transition-colors shadow-sm">
+                            <!-- Botón Editar (Se agregó la descripción a la función) -->
+                            <button onclick="abrirModal('editar', {{ $producto->id }}, '{{ addslashes($producto->nombre_p) }}', '{{ addslashes($producto->descripcion ?? '') }}', {{ $producto->precio }}, {{ $producto->stock }}, {{ $producto->categoria_id ?? 'null' }}, '{{ $producto->foto ? asset('storage/' . $producto->foto) : '' }}')" class="w-8 h-8 rounded-xl bg-yellow-100 text-yellow-600 flex items-center justify-center hover:bg-yellow-200 transition-colors shadow-sm">
                                 <i class="fas fa-edit"></i>
                             </button>
 
@@ -131,7 +146,6 @@
                     </tr>
                 @endforelse
 
-                <!-- Fila oculta si la búsqueda no arroja resultados -->
                 <tr id="sinResultados" class="hidden">
                     <td colspan="6" class="px-6 py-12 text-center text-gray-400">
                         <i class="fas fa-search-minus text-4xl mb-3 text-gray-300"></i>
@@ -144,7 +158,7 @@
         </div>
     </div>
 
-    <!-- MODAL POP-UP PARA CREAR/EDITAR (Mantenido intacto) -->
+    <!-- MODAL POP-UP PARA CREAR/EDITAR -->
     <div id="modalProducto" class="fixed inset-0 bg-gray-900/40 backdrop-blur-sm hidden items-center justify-center z-50">
         <div class="bg-white rounded-3xl p-8 w-full max-w-md shadow-2xl transform scale-95 transition-transform max-h-[90vh] overflow-y-auto" id="modalContent">
 
@@ -172,6 +186,12 @@
                 <div>
                     <label class="block text-sm font-bold text-gray-700 mb-1">Nombre del Pastel</label>
                     <input type="text" name="nombre_p" id="inputNombre" required placeholder="Ej. Pastel de Trufa" class="w-full px-4 py-3 rounded-2xl bg-fondo-suave border border-pink-100 focus:border-rosa-fuerte focus:bg-white focus:outline-none transition-colors">
+                </div>
+
+                <!-- NUEVO: Campo de Descripción -->
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 mb-1">Descripción (Opcional)</label>
+                    <textarea name="descripcion" id="inputDescripcion" rows="2" placeholder="Detalles del pastel..." class="w-full px-4 py-3 rounded-2xl bg-fondo-suave border border-pink-100 focus:border-rosa-fuerte focus:bg-white focus:outline-none transition-colors resize-none"></textarea>
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">
@@ -202,7 +222,7 @@
         </div>
     </div>
 
-    <!-- NUEVO: VISOR DE FOTO EN GRANDE (LIGHTBOX) -->
+    <!-- VISOR DE FOTO EN GRANDE (LIGHTBOX) -->
     <div id="visorFotoGrande" class="fixed inset-0 bg-gray-900/90 backdrop-blur-sm hidden items-center justify-center z-[60] p-4 cursor-pointer" onclick="cerrarVisorFoto()">
         <div class="relative max-w-4xl max-h-[90vh] flex justify-center items-center">
             <button class="absolute -top-4 -right-4 md:-top-6 md:-right-6 bg-rosa-fuerte text-white w-10 h-10 md:w-12 md:h-12 rounded-full hover:bg-rosa-hover flex items-center justify-center shadow-lg transition-transform hover:scale-110 z-10">
@@ -214,7 +234,6 @@
 
     <!-- SCRIPTS MÁGICOS -->
     <script>
-        // --- 1. SCRIPT DE BÚSQUEDA DOBLE (TEXTO + CATEGORÍA) ---
         function filtrarProductos() {
             let textoBusqueda = document.getElementById("buscadorProductos").value.toLowerCase();
             let categoriaFiltro = document.getElementById("filtroCategoria").value.toLowerCase();
@@ -229,15 +248,11 @@
 
                 if (celdaNombre && celdaCategoria) {
                     let nombre = celdaNombre.textContent || celdaNombre.innerText;
-                    // Obtenemos el atributo "data-categoria" que creamos para buscar fácil
                     let categoria = celdaCategoria.getAttribute("data-categoria");
 
-                    // ¿Coincide con el texto?
                     let coincideTexto = nombre.toLowerCase().indexOf(textoBusqueda) > -1;
-                    // ¿Coincide con la categoría elegida? (O si está en "todas")
                     let coincideCategoria = (categoriaFiltro === "todas" || categoria === categoriaFiltro);
 
-                    // Si cumple AMBAS condiciones, se muestra
                     if (coincideTexto && coincideCategoria) {
                         filas[i].style.display = "";
                         encontrados++;
@@ -247,7 +262,6 @@
                 }
             }
 
-            // Mostrar el mensaje bonito de "No encontrado" si nada coincidió
             if (encontrados === 0 && filas.length > 0) {
                 msjSinResultados.classList.remove("hidden");
             } else {
@@ -255,7 +269,6 @@
             }
         }
 
-        // --- 2. SCRIPT DEL VISOR DE FOTO ---
         const visor = document.getElementById('visorFotoGrande');
         const imgGigante = document.getElementById('imagenGigante');
 
@@ -270,7 +283,6 @@
             visor.classList.remove('flex');
         }
 
-        // --- 3. SCRIPT DEL MODAL (CRUD) ---
         const modal = document.getElementById('modalProducto');
         const form = document.getElementById('formProducto');
         const metodo = document.getElementById('metodoForm');
@@ -289,7 +301,8 @@
             }
         });
 
-        function abrirModal(modo, id = null, nombre = '', precio = '', stock = '', categoria = '', rutaFoto = '') {
+        // Actualizamos abrirModal para que reciba y ponga la descripción
+        function abrirModal(modo, id = null, nombre = '', desc = '', precio = '', stock = '', categoria = '', rutaFoto = '') {
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             inputFoto.value = "";
@@ -299,6 +312,7 @@
                 form.action = "{{ route('admin.productos.store') }}";
                 metodo.value = 'POST';
                 document.getElementById('inputNombre').value = '';
+                document.getElementById('inputDescripcion').value = '';
                 document.getElementById('inputPrecio').value = '';
                 document.getElementById('inputStock').value = '';
                 document.getElementById('inputCategoria').value = '';
@@ -309,6 +323,7 @@
                 metodo.value = 'PUT';
 
                 document.getElementById('inputNombre').value = nombre;
+                document.getElementById('inputDescripcion').value = desc;
                 document.getElementById('inputPrecio').value = precio;
                 document.getElementById('inputStock').value = stock;
                 document.getElementById('inputCategoria').value = categoria !== 'null' ? categoria : '';

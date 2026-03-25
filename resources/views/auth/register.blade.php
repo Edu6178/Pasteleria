@@ -42,6 +42,14 @@
                     </div>
                 </div>
 
+                <!-- NUEVO: Checkbox Soy Empleado -->
+                <div class="block mt-2 bg-pink-50 p-3 rounded-lg border border-pink-100">
+                    <label for="soy_empleado" class="flex items-center cursor-pointer">
+                        <input id="soy_empleado" type="checkbox" class="w-5 h-5 rounded border-gray-300 text-rosa-fuerte focus:ring-rosa-fuerte" name="soy_empleado">
+                        <span class="ml-3 text-sm text-gray-700 font-bold">Soy trabajador de la pastelería <span class="text-rosa-fuerte text-xs font-normal block">(Requiere validación de tu gerente)</span></span>
+                    </label>
+                </div>
+
                 <button type="submit" class="w-full bg-rosa-fuerte text-white font-bold rounded-lg px-4 py-3 mt-4 hover:bg-rosa-hover transition duration-300 shadow-md">
                     Crear Cuenta
                 </button>

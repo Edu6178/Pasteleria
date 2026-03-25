@@ -13,8 +13,12 @@ class DashboardController extends Controller
             return redirect()->route('login');
         }
 
-        // LIMPIEZA: Nos aseguramos de leer el rol exacto de tu BD
         $nombreRol = trim(strtolower($cuenta->rol->nombre_rol));
+
+        // EL CADENERO DE SEGURIDAD
+        if ($nombreRol === 'empleado' && $cuenta->aprobado == 0) {
+            return redirect()->route('pendiente.aprobacion');
+        }
 
         // REDIRECCIÓN EXACTA
         if ($nombreRol === 'admin' || $nombreRol === 'administrador') {

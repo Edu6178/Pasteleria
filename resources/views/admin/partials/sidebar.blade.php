@@ -31,7 +31,7 @@
             <span class="font-bold text-sm tracking-wide">Categorías</span>
         </a>
 
-        <a href="#" class="flex items-center gap-4 px-4 py-3 text-gray-500 hover:bg-rosa-claro hover:text-rosa-fuerte rounded-2xl transition-all group">
+        <a href="{{ route('admin.promociones.index') }}" class="flex items-center gap-4 px-4 py-3 text-gray-500 hover:bg-rosa-claro hover:text-rosa-fuerte rounded-2xl transition-all group">
             <i class="fas fa-tags text-lg w-6 text-center group-hover:scale-110 transition-transform"></i>
             <span class="font-bold text-sm tracking-wide">Promociones</span>
         </a>
@@ -61,6 +61,11 @@
         <a href="#" class="flex items-center gap-4 px-4 py-3 text-gray-500 hover:bg-rosa-claro hover:text-rosa-fuerte rounded-2xl transition-all group">
             <i class="fas fa-id-badge text-lg w-6 text-center group-hover:scale-110 transition-transform"></i>
             <span class="font-bold text-sm tracking-wide">Empleados</span>
+        </a>
+
+        <a href="{{ route('admin.empleados.pendientes') }}" class="flex items-center gap-4 px-4 py-3 text-gray-500 hover:bg-rosa-claro hover:text-rosa-fuerte rounded-2xl transition-all group">
+            <i class="fas fa-user-check text-lg w-6 text-center group-hover:scale-110 transition-transform"></i>
+            <span class="font-bold text-sm tracking-wide">Solicitudes</span>
         </a>
 
         <!-- SECCIÓN: SISTEMA -->

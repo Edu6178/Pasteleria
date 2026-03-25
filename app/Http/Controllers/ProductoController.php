@@ -1,84 +1,86 @@
 <?php
+
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Producto;
 use App\Models\Categoria;
-use Illuminate\Support\Facades\Storage; // ¡Súper importante para manejar archivos!
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class ProductoController extends Controller
 {
-    // LEER
     public function index()
     {
-        $productos = Producto::with('categoria')->get();
+        // Cargamos los productos con su categoría y filtramos solo las promos vigentes y activas
+        $productos = Producto::with(['categoria', 'promociones' => function($query) {
+            $query->where('estado', 1)
+                ->whereDate('fecha_inicio', '<=', now())
+                ->whereDate('fecha_fin', '>=', now());
+        }])->get();
+
         $categorias = Categoria::all();
         return view('admin.productos.index', compact('productos', 'categorias'));
     }
 
-    // CREAR
     public function store(Request $request)
     {
-        // 1. Validamos los datos
         $request->validate([
-            'nombre_p' => 'required|string|max:100',
-            'precio' => 'required|numeric',
-            'stock' => 'required|integer',
-            'categoria_id' => 'nullable|integer',
-            'foto' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120' // <-- ¡Aumentado a 5MB (5120 KB)!
+            'nombre_p' => 'required|string|max:255',
+            'descripcion' => 'nullable|string',
+            'precio' => 'required|numeric|min:0',
+            'stock' => 'required|integer|min:0',
+            'foto' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:5120',
+            'categoria_id' => 'nullable|exists:categorias,id'
         ]);
 
-        $datos = $request->all();
+        $data = $request->all();
 
-        // 2. ¡LA MAGIA DE LAS FOTOS ESTÁ AQUÍ!
         if ($request->hasFile('foto')) {
-            // Esto toma el archivo ".tmp" de XAMPP, lo mueve a "storage/app/public/productos"
-            // y guarda en la base de datos el nombre final (ej. "productos/foto_xyz.jpg")
-            $datos['foto'] = $request->file('foto')->store('productos', 'public');
+            $ruta = $request->file('foto')->store('productos', 'public');
+            $data['foto'] = $ruta;
         }
 
-        // 3. Guardamos en la base de datos
-        Producto::create($datos);
+        Producto::create($data);
 
-        return back()->with('success', '¡Pastel agregado con su foto exitosamente!');
+        return redirect()->route('admin.productos.index')->with('success', 'Producto creado exitosamente.');
     }
 
-    // ACTUALIZAR
     public function update(Request $request, $id)
     {
-        // 1. Validar también al actualizar para permitir los 5MB
+        $producto = Producto::findOrFail($id);
+
         $request->validate([
-            'foto' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120'
+            'nombre_p' => 'required|string|max:255',
+            'descripcion' => 'nullable|string',
+            'precio' => 'required|numeric|min:0',
+            'stock' => 'required|integer|min:0',
+            'foto' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:5120',
+            'categoria_id' => 'nullable|exists:categorias,id'
         ]);
 
-        $producto = Producto::findOrFail($id);
-        $datos = $request->all();
+        $data = $request->all();
 
-        // Si suben una foto nueva al editar...
         if ($request->hasFile('foto')) {
-            // Borramos la foto viejita del disco duro para no ocupar espacio basura
             if ($producto->foto) {
                 Storage::disk('public')->delete($producto->foto);
             }
-            // Guardamos la foto nueva
-            $datos['foto'] = $request->file('foto')->store('productos', 'public');
+            $ruta = $request->file('foto')->store('productos', 'public');
+            $data['foto'] = $ruta;
         }
 
-        $producto->update($datos);
-        return back()->with('success', '¡El pastel fue actualizado correctamente!');
+        $producto->update($data);
+
+        return redirect()->route('admin.productos.index')->with('success', 'Producto actualizado.');
     }
 
-    // ELIMINAR
     public function destroy($id)
     {
         $producto = Producto::findOrFail($id);
-
-        // Si el pastel tenía foto, la borramos del disco duro al eliminarlo
         if ($producto->foto) {
             Storage::disk('public')->delete($producto->foto);
         }
-
         $producto->delete();
-        return back()->with('success', 'El producto y su foto han sido eliminados.');
+
+        return redirect()->route('admin.productos.index')->with('success', 'Producto eliminado.');
     }
 }

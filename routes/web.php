@@ -39,5 +39,21 @@ Route::middleware('auth')->group(function () {
     Route::put('/admin/categorias/{id}', [App\Http\Controllers\CategoriaController::class, 'update'])->name('admin.categorias.update');
     Route::delete('/admin/categorias/{id}', [App\Http\Controllers\CategoriaController::class, 'destroy'])->name('admin.categorias.destroy');
 
+    // CRUD DE PROMOCIONES
+    Route::get('/admin/promociones', [App\Http\Controllers\PromocionController::class, 'index'])->name('admin.promociones.index');
+    Route::post('/admin/promociones', [App\Http\Controllers\PromocionController::class, 'store'])->name('admin.promociones.store');
+    Route::put('/admin/promociones/{id}', [App\Http\Controllers\PromocionController::class, 'update'])->name('admin.promociones.update');
+    Route::delete('/admin/promociones/{id}', [App\Http\Controllers\PromocionController::class, 'destroy'])->name('admin.promociones.destroy');
+
+
+    Route::get('/admin/empleados-pendientes', [App\Http\Controllers\UserController::class, 'pendientes'])->name('admin.empleados.pendientes');
+    Route::post('/admin/aprobar-empleado/{id}', [App\Http\Controllers\UserController::class, 'aprobar'])->name('admin.empleados.aprobar');
+    Route::delete('/admin/rechazar-empleado/{id}', [App\Http\Controllers\UserController::class, 'rechazar'])->name('admin.empleados.rechazar');
+
 });
+
+Route::get('/esperando-aprobacion', function () {
+    return view('auth.pendiente');
+})->name('pendiente.aprobacion');
+
 
