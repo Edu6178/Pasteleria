@@ -1,108 +1,93 @@
-<!-- Sidebar Estético y Suave (Admin Completo) -->
-<aside class="w-72 bg-white border-r border-pink-100 flex flex-col h-full shrink-0 shadow-[4px_0_24px_rgba(253,226,239,0.5)] z-20 overflow-hidden">
+@php
+    $activo = 'bg-rosa-fuerte text-white shadow-md shadow-pink-200';
+    $inactivo = 'text-gray-500 hover:bg-rosa-claro hover:text-rosa-fuerte';
+@endphp
+
+    <!-- He añadido "no-scrollbar" y un estilo inline para asegurar que desaparezca -->
+<div class="h-full flex flex-col bg-white border-r border-pink-50 w-64 px-4 py-6 shadow-sm overflow-y-auto no-scrollbar"
+     style="-ms-overflow-style: none; scrollbar-width: none;">
+
+    <style>
+        /* Estilo para navegadores basados en Webkit (Chrome, Safari, Edge) */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
 
     <!-- Logo -->
-    <div class="h-24 flex items-center justify-center gap-3 border-b border-pink-50 shrink-0">
-        <div class="bg-rosa-claro p-2.5 rounded-full text-rosa-fuerte shadow-sm mt-1">
-            <i class="fas fa-cake-candles text-xl"></i>
-        </div>
-        <h1 class="font-serif text-3xl font-bold text-rosa-fuerte tracking-tight">Tulipanes</h1>
+    <div class="flex items-center justify-center mb-8">
+        <h1 class="text-2xl font-serif font-bold text-rosa-fuerte tracking-wide">Tulipanes</h1>
     </div>
 
-    <!-- Navegación con Scroll -->
-    <nav class="flex-1 px-4 py-6 overflow-y-auto space-y-1 scrollbar-hide">
-
-        <!-- DASHBOARD -->
-        <a href="{{ route('dashboard') }}" class="flex items-center gap-4 px-4 py-3.5 bg-rosa-fuerte text-white rounded-2xl shadow-md shadow-pink-200 hover:bg-rosa-hover transition-all group mb-4">
-            <i class="fas fa-home text-lg"></i>
-            <span class="font-bold text-sm tracking-wide">Inicio</span>
+    <!-- Navegación -->
+    <nav class="flex-1 space-y-1">
+        <!-- INICIO -->
+        <a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition-all {{ request()->routeIs('dashboard') ? $activo : $inactivo }}">
+            <i class="fas fa-home w-6 text-center"></i>
+            <span>Inicio</span>
         </a>
 
         <!-- SECCIÓN: CATÁLOGO -->
-        <p class="px-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-6 mb-2">Catálogo</p>
+        <p class="px-4 pt-6 pb-2 text-xs font-bold text-gray-400 uppercase tracking-widest">Catálogo</p>
 
-        <a href="{{ route('admin.productos.index') }}" class="flex items-center gap-4 px-4 py-3 text-gray-500 hover:bg-rosa-claro hover:text-rosa-fuerte rounded-2xl transition-all group">
-            <i class="fas fa-birthday-cake text-lg w-6 text-center group-hover:scale-110 transition-transform"></i>
-            <span class="font-bold text-sm tracking-wide">Productos</span>
+        <a href="{{ route('admin.productos.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition-all {{ request()->routeIs('admin.productos.*') ? $activo : $inactivo }}">
+            <i class="fas fa-birthday-cake w-6 text-center"></i>
+            <span>Productos</span>
         </a>
 
-        <a href="{{ route('admin.categorias.index') }}" class="flex items-center gap-4 px-4 py-3 text-gray-500 hover:bg-rosa-claro hover:text-rosa-fuerte rounded-2xl transition-all group">
-            <i class="fas fa-list text-lg w-6 text-center group-hover:scale-110 transition-transform"></i>
-            <span class="font-bold text-sm tracking-wide">Categorías</span>
+        <a href="{{ route('admin.categorias.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition-all {{ request()->routeIs('admin.categorias.*') ? $activo : $inactivo }}">
+            <i class="fas fa-list w-6 text-center"></i>
+            <span>Categorías</span>
         </a>
 
-        <a href="{{ route('admin.promociones.index') }}" class="flex items-center gap-4 px-4 py-3 text-gray-500 hover:bg-rosa-claro hover:text-rosa-fuerte rounded-2xl transition-all group">
-            <i class="fas fa-tags text-lg w-6 text-center group-hover:scale-110 transition-transform"></i>
-            <span class="font-bold text-sm tracking-wide">Promociones</span>
+        <a href="{{ route('admin.promociones.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition-all {{ request()->routeIs('admin.promociones.*') ? $activo : $inactivo }}">
+            <i class="fas fa-tags w-6 text-center"></i>
+            <span>Promociones</span>
         </a>
 
         <!-- SECCIÓN: VENTAS -->
-        <p class="px-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-6 mb-2">Ventas</p>
+        <p class="px-4 pt-6 pb-2 text-xs font-bold text-gray-400 uppercase tracking-widest">Ventas</p>
 
-        <a href="#" class="flex items-center gap-4 px-4 py-3 text-gray-500 hover:bg-rosa-claro hover:text-rosa-fuerte rounded-2xl transition-all group">
-            <i class="fas fa-receipt text-lg w-6 text-center group-hover:scale-110 transition-transform"></i>
-            <span class="font-bold text-sm tracking-wide">Pedidos</span>
-            <span class="ml-auto bg-rosa-fuerte text-white text-[10px] font-bold px-2 py-0.5 rounded-full">3 Nuevos</span>
+        <a href="#" class="flex items-center justify-between px-4 py-3 rounded-2xl font-bold transition-all text-gray-500 hover:bg-rosa-claro hover:text-rosa-fuerte">
+            <div class="flex items-center gap-3">
+                <i class="fas fa-receipt w-6 text-center"></i>
+                <span>Pedidos</span>
+            </div>
+            <span class="bg-rosa-fuerte text-white text-[10px] px-2 py-0.5 rounded-full">3 Nuevos</span>
         </a>
 
-        <a href="#" class="flex items-center gap-4 px-4 py-3 text-gray-500 hover:bg-rosa-claro hover:text-rosa-fuerte rounded-2xl transition-all group">
-            <i class="fas fa-chart-line text-lg w-6 text-center group-hover:scale-110 transition-transform"></i>
-            <span class="font-bold text-sm tracking-wide">Reportes Financieros</span>
+        <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition-all text-gray-500 hover:bg-rosa-claro hover:text-rosa-fuerte">
+            <i class="fas fa-chart-line w-6 text-center"></i>
+            <span>Reportes Financieros</span>
         </a>
 
         <!-- SECCIÓN: USUARIOS -->
-        <p class="px-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-6 mb-2">Usuarios</p>
+        <p class="px-4 pt-6 pb-2 text-xs font-bold text-gray-400 uppercase tracking-widest">Usuarios</p>
 
-        <a href="#" class="flex items-center gap-4 px-4 py-3 text-gray-500 hover:bg-rosa-claro hover:text-rosa-fuerte rounded-2xl transition-all group">
-            <i class="fas fa-users text-lg w-6 text-center group-hover:scale-110 transition-transform"></i>
-            <span class="font-bold text-sm tracking-wide">Clientes</span>
+        <a href="{{ route('admin.clientes.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition-all {{ request()->routeIs('admin.clientes.*') ? $activo : $inactivo }}">
+            <i class="fas fa-users w-6 text-center"></i>
+            <span>Clientes</span>
         </a>
 
-        <a href="#" class="flex items-center gap-4 px-4 py-3 text-gray-500 hover:bg-rosa-claro hover:text-rosa-fuerte rounded-2xl transition-all group">
-            <i class="fas fa-id-badge text-lg w-6 text-center group-hover:scale-110 transition-transform"></i>
-            <span class="font-bold text-sm tracking-wide">Empleados</span>
+        <a href="{{ route('admin.empleados.index') }}" class="flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition-all {{ request()->routeIs('admin.empleados.index') ? $activo : $inactivo }}">
+            <i class="fas fa-user-tie w-6 text-center"></i>
+            <span>Empleados Activos</span>
         </a>
 
-        <a href="{{ route('admin.empleados.pendientes') }}" class="flex items-center gap-4 px-4 py-3 text-gray-500 hover:bg-rosa-claro hover:text-rosa-fuerte rounded-2xl transition-all group">
-            <i class="fas fa-user-check text-lg w-6 text-center group-hover:scale-110 transition-transform"></i>
-            <span class="font-bold text-sm tracking-wide">Solicitudes</span>
+        <a href="{{ route('admin.empleados.pendientes') }}" class="flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition-all {{ request()->routeIs('admin.empleados.pendientes') ? $activo : $inactivo }}">
+            <i class="fas fa-user-check w-6 text-center"></i>
+            <span>Solicitudes</span>
         </a>
-
-        <!-- SECCIÓN: SISTEMA -->
-        <p class="px-4 text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-6 mb-2">Sistema</p>
-
-        <a href="#" class="flex items-center gap-4 px-4 py-3 text-gray-500 hover:bg-rosa-claro hover:text-rosa-fuerte rounded-2xl transition-all group">
-            <i class="fas fa-user-circle text-lg w-6 text-center group-hover:scale-110 transition-transform"></i>
-            <span class="font-bold text-sm tracking-wide">Mi Perfil</span>
-        </a>
-
-        <a href="#" class="flex items-center gap-4 px-4 py-3 text-gray-500 hover:bg-rosa-claro hover:text-rosa-fuerte rounded-2xl transition-all group">
-            <i class="fas fa-cog text-lg w-6 text-center group-hover:scale-110 transition-transform"></i>
-            <span class="font-bold text-sm tracking-wide">Configuración</span>
-        </a>
-
-        <!-- Espacio en blanco al final para que el scroll no corte el último botón -->
-        <div class="h-4"></div>
     </nav>
 
-    <!-- Cerrar Sesión -->
-    <div class="p-6 border-t border-pink-50 bg-gradient-to-t from-fondo-suave to-white shrink-0">
-        <form action="{{ route('logout') }}" method="POST">
+    <!-- BOTÓN CERRAR SESIÓN -->
+    <div class="mt-8 pt-4 border-t border-pink-50">
+        <form method="POST" action="{{ route('logout') }}">
             @csrf
-            <button type="submit" class="flex items-center justify-center gap-3 w-full py-3 px-4 text-rosa-fuerte bg-rosa-claro/50 hover:bg-rosa-claro rounded-2xl font-bold transition-colors">
-                <i class="fas fa-sign-out-alt"></i> Cerrar Sesión
+            <button type="submit" class="w-full flex items-center justify-center gap-3 bg-pink-50 hover:bg-pink-100 text-rosa-fuerte px-4 py-3 rounded-2xl font-bold transition-all">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Cerrar Sesión</span>
             </button>
         </form>
     </div>
-</aside>
-
-<!-- Estilo para ocultar la barra de scroll nativa fea, pero seguir permitiendo hacer scroll -->
-<style>
-    .scrollbar-hide::-webkit-scrollbar {
-        display: none;
-    }
-    .scrollbar-hide {
-        -ms-overflow-style: none;
-        scrollbar-width: none;
-    }
-</style>
+</div>

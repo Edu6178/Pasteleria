@@ -50,6 +50,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/admin/aprobar-empleado/{id}', [App\Http\Controllers\UserController::class, 'aprobar'])->name('admin.empleados.aprobar');
     Route::delete('/admin/rechazar-empleado/{id}', [App\Http\Controllers\UserController::class, 'rechazar'])->name('admin.empleados.rechazar');
 
+    Route::get('/admin/clientes', [App\Http\Controllers\UserController::class, 'clientes'])->name('admin.clientes.index');
+    Route::get('/admin/empleados', [App\Http\Controllers\UserController::class, 'empleados'])->name('admin.empleados.index');
+    Route::delete('/admin/usuarios/{id}', [App\Http\Controllers\UserController::class, 'destroy'])->name('admin.usuarios.destroy');
 });
 
 Route::get('/esperando-aprobacion', function () {
