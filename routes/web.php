@@ -9,6 +9,8 @@ use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\PromocionController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\PedidoController;
+use App\Http\Controllers\ClienteController;
+
 
 /*
 |--------------------------------------------------------------------------
@@ -71,6 +73,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/envios', [PedidoController::class, 'envios'])->name('empleado.envios.index');
         Route::post('/envios/{id}/asignar', [PedidoController::class, 'asignarEnvio'])->name('empleado.envios.asignar');
         Route::post('/envios/{id}/completar', [PedidoController::class, 'completarEnvio'])->name('empleado.envios.completar');
+
+        Route::get('/empleado/exportar-excel', [App\Http\Controllers\UserController::class, 'exportarExcel'])->name('empleado.exportar_excel');
     });
 
     /*
@@ -112,6 +116,51 @@ Route::middleware('auth')->group(function () {
         Route::put('/perfil', [AdminController::class, 'perfilUpdate'])->name('admin.perfil.update');
         Route::get('/configuracion', [AdminController::class, 'configuracion'])->name('admin.configuracion.index');
         Route::put('/configuracion', [AdminController::class, 'configuracionUpdate'])->name('admin.configuracion.update');
+
+        Route::get('/admin/pedidos', [App\Http\Controllers\AdminController::class, 'pedidos'])->name('admin.pedidos.index');
+    
+        // Rutas para Exportar (Excel y PDF) - Le pasamos 'mes' o 'ano' por la URL
+        Route::get('/admin/reportes/excel/{periodo}', [App\Http\Controllers\AdminController::class, 'exportarExcel'])->name('admin.reportes.excel');
+        Route::get('/admin/reportes/pdf/{periodo}', [App\Http\Controllers\AdminController::class, 'exportarPdf'])->name('admin.reportes.pdf');
+        Route::get('/admin/reportes', [App\Http\Controllers\AdminController::class, 'reportes'])->name('admin.reportes.index');
     });
 
+    
+    Route::prefix('cliente')->group(function () {
+        
+        // Catálogo y Detalles
+        Route::get('/catalogo', [ClienteController::class, 'index'])->name('cliente.catalogo.index');
+        Route::get('/catalogo/{id}', [ClienteController::class, 'show'])->name('cliente.catalogo.show');
+
+        // PROMOCIONES (Nueva)
+        Route::get('/promociones', [ClienteController::class, 'promociones'])->name('cliente.promociones');
+
+        // GESTIÓN DEL CARRITO (Aquí están las rutas que faltaban)
+        Route::get('/carrito', [ClienteController::class, 'carrito'])->name('cliente.carrito');
+        Route::post('/carrito/agregar/{id}', [ClienteController::class, 'agregarAlCarrito'])->name('cliente.carrito.agregar');
+        Route::delete('/carrito/eliminar/{id}', [ClienteController::class, 'eliminarDelCarrito'])->name('cliente.carrito.eliminar');
+
+    Route::get('/mis-compras', [App\Http\Controllers\ClienteController::class, 'compras'])->name('cliente.compras');
+
+    // Mis Direcciones
+    Route::get('/direcciones', [App\Http\Controllers\ClienteController::class, 'direcciones'])->name('cliente.direcciones');
+    Route::post('/direcciones', [App\Http\Controllers\ClienteController::class, 'storeDireccion'])->name('cliente.direcciones.store');
+    Route::delete('/direcciones/{id}', [App\Http\Controllers\ClienteController::class, 'destroyDireccion'])->name('cliente.direcciones.destroy');
+    // Checkout y Factura (Finalizar compra)
+    Route::get('/checkout', [App\Http\Controllers\ClienteController::class, 'checkout'])->name('cliente.checkout');
+    Route::post('/pedidos', [App\Http\Controllers\ClienteController::class, 'confirmarPedido'])->name('cliente.pedidos.store');
+    Route::get('/pedidos/{id}/factura', [App\Http\Controllers\ClienteController::class, 'factura'])->name('cliente.pedidos.factura');
+
+    // Mi Perfil
+    Route::get('/perfil', [App\Http\Controllers\ClienteController::class, 'perfil'])->name('cliente.perfil');
+    Route::put('/perfil/actualizar', [App\Http\Controllers\ClienteController::class, 'actualizarPerfil'])->name('cliente.perfil.actualizar');
+
+    // Métodos de Pago
+    Route::get('/metodos-pago', [App\Http\Controllers\ClienteController::class, 'metodosPago'])->name('cliente.metodos_pago');
+    Route::post('/metodos-pago', [App\Http\Controllers\ClienteController::class, 'storeMetodoPago'])->name('cliente.metodos_pago.store');
+    // Agrega esta nueva línea para poder borrarlas:
+    Route::delete('/metodos-pago/{id}', [App\Http\Controllers\ClienteController::class, 'destroyMetodoPago'])->name('cliente.metodos_pago.destroy');
+
+    });
 });
+

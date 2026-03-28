@@ -9,10 +9,9 @@
             <p class="text-gray-500 mt-1">Historial de pedidos atendidos durante este mes.</p>
         </div>
         
-        <!-- Botón simulado para Exportar -->
-        <button class="bg-green-50 text-green-600 border border-green-200 px-4 py-2 rounded-xl font-bold hover:bg-green-100 transition-colors flex items-center gap-2 shadow-sm">
-            <i class="fas fa-file-excel"></i> Exportar a Excel
-        </button>
+        <a href="{{ route('empleado.exportar_excel') }}" class="bg-green-50 text-green-600 border border-green-200 px-4 py-2 rounded-xl font-bold hover:bg-green-100 transition-colors flex items-center gap-2 shadow-sm">
+            <i class="fas fa-file-excel text-lg"></i> Exportar a Excel
+        </a>
     </div>
 
     <!-- Tarjetas de Resumen -->
@@ -32,7 +31,7 @@
             </div>
             <div>
                 <p class="text-xs font-bold text-gray-400 uppercase">En Proceso</p>
-                <p class="text-xl font-black text-gray-700">{{ $registros->where('estado', 'En Proceso')->count() }}</p>
+                <p class="text-xl font-black text-gray-700">{{ $enProceso }}</p>
             </div>
         </div>
         <div class="bg-white p-6 rounded-3xl shadow-sm border border-pink-50 flex items-center gap-4">
@@ -41,7 +40,7 @@
             </div>
             <div>
                 <p class="text-xs font-bold text-gray-400 uppercase">Finalizados</p>
-                <p class="text-xl font-black text-gray-700">{{ $registros->where('estado', 'Finalizado')->count() }}</p>
+                <p class="text-xl font-black text-gray-700">{{ $finalizados }}</p>
             </div>
         </div>
     </div>
@@ -65,21 +64,27 @@
                                 #{{ str_pad($item->id, 4, '0', STR_PAD_LEFT) }}
                             </td>
                             <td class="px-6 py-3 font-medium text-gray-700 border-r border-pink-50">
-                                {{ $item->nombre_pastel }}
+                                <!-- AQUI CORREGIMOS EL ESPACIO VACÍO -->
+                                Entrega para: <span class="font-bold">{{ $item->cliente->persona->nombre ?? 'Cliente' }} {{ $item->cliente->persona->apellido_p ?? '' }}</span>
+                                <br><span class="text-xs text-rosa-fuerte font-bold">Cobrar: ${{ number_format($item->total_pago, 2) }}</span>
                             </td>
                             <td class="px-6 py-3 border-r border-pink-50 text-center">
-                                @if($item->estado == 'Finalizado')
-                                    <span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-[10px] font-bold border border-green-200 uppercase tracking-wide">
-                                        <i class="fas fa-check mr-1"></i> Finalizado
+                                @php
+                                    $estadoMinusculas = strtolower($item->estado);
+                                @endphp
+                                
+                                @if(in_array($estadoMinusculas, ['finalizado', 'entregado']))
+                                    <span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-[10px] font-bold border border-green-200 uppercase tracking-wide flex items-center justify-center gap-1 w-max mx-auto">
+                                        <i class="fas fa-check"></i> Entregado
                                     </span>
                                 @else
-                                    <span class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full text-[10px] font-bold border border-yellow-200 uppercase tracking-wide">
-                                        <i class="fas fa-spinner fa-spin mr-1"></i> En Proceso
+                                    <span class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full text-[10px] font-bold border border-yellow-200 uppercase tracking-wide flex items-center justify-center gap-1 w-max mx-auto">
+                                        <i class="fas fa-spinner fa-spin"></i> {{ $item->estado }}
                                     </span>
                                 @endif
                             </td>
                             <td class="px-6 py-3 text-gray-500 text-center">
-                                {{ \Carbon\Carbon::parse($item->fecha_atendido)->format('d/m/Y h:i A') }}
+                                {{ \Carbon\Carbon::parse($item->fecha)->format('d/m/Y h:i A') }}
                             </td>
                         </tr>
                     @empty

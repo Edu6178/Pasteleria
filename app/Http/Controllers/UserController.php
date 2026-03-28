@@ -7,6 +7,7 @@ use App\Models\Cuenta;
 use App\Models\Persona;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 
 class UserController extends Controller
@@ -17,7 +18,6 @@ class UserController extends Controller
         $pendientes = Cuenta::with(['persona', 'rol'])->where('aprobado', 0)->get();
         $tipos = DB::table('tipos_trabajador')->get(); 
         
-        // ¡AQUÍ ESTÁ LA MAGIA! Ahora busca correctamente "pendientes" en vez de "index"
         return view('admin.usuarios.pendientes', compact('pendientes', 'tipos'));
     }
 
@@ -125,19 +125,85 @@ class UserController extends Controller
         return redirect()->back()->with('success', 'Usuario eliminado del sistema.');
     }
 
-    // --- 4. EXCEL DEL EMPLEADO (PRODUCCIÓN) ---
+    // ==========================================
+    // 4. PRODUCCIÓN DEL EMPLEADO
+    // ==========================================
+    // ==========================================
+    // 4. PRODUCCIÓN DEL EMPLEADO
+    // ==========================================
     public function historialProduccion()
     {
-        $mesActual = Carbon::now()->month;
-        $anioActual = Carbon::now()->year;
+        $mesActual = date('m');
+        $añoActual = date('Y');
 
-        $registros = DB::table('registros_produccion')
-            ->where('cuenta_id', auth()->id())
-            ->whereMonth('fecha_atendido', $mesActual)
-            ->whereYear('fecha_atendido', $anioActual)
-            ->orderBy('fecha_atendido', 'desc')
+        $registros = \App\Models\Pedido::with('cliente.persona')
+            ->where('repartidor_id', \Illuminate\Support\Facades\Auth::id())
+            ->whereMonth('fecha', $mesActual)
+            ->whereYear('fecha', $añoActual)
+            ->orderBy('fecha', 'desc')
             ->get();
 
-        return view('empleado.historial.produccion', compact('registros'));
+        // Matemáticas a prueba de errores
+        $finalizados = 0;
+        $enProceso = 0;
+
+        foreach($registros as $reg) {
+            $estadoStr = strtolower($reg->estado);
+            if(in_array($estadoStr, ['finalizado', 'entregado', 'completado'])) {
+                $finalizados++;
+            } else {
+                $enProceso++; // Si no se ha entregado, suma a "En proceso"
+            }
+        }
+
+        return view('empleado.historial.produccion', compact('registros', 'enProceso', 'finalizados'));
+    }
+    // ==========================================
+    // EXPORTAR A EXCEL (PRODUCCIÓN DEL EMPLEADO)
+    // ==========================================
+    public function exportarExcel()
+    {
+        $mesActual = date('m');
+        $añoActual = date('Y');
+
+        $registros = \App\Models\Pedido::with('cliente.persona')
+            ->where('repartidor_id', \Illuminate\Support\Facades\Auth::id())
+            ->whereMonth('fecha', $mesActual)
+            ->whereYear('fecha', $añoActual)
+            ->orderBy('fecha', 'desc')
+            ->get();
+
+        $nombreArchivo = 'Mi_Produccion_' . date('F_Y') . '.csv';
+
+        $encabezados = [
+            "Content-type"        => "text/csv; charset=UTF-8",
+            "Content-Disposition" => "attachment; filename=$nombreArchivo",
+            "Pragma"              => "no-cache",
+            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
+            "Expires"             => "0"
+        ];
+
+        $callback = function() use($registros) {
+            $archivo = fopen('php://output', 'w');
+            fputs($archivo, chr(0xEF) . chr(0xBB) . chr(0xBF)); 
+            
+            fputcsv($archivo, ['Folio', 'Descripción del Pedido', 'Estado', 'Fecha y Hora', 'Total']);
+
+            foreach ($registros as $item) {
+                // Sacamos el nombre del cliente si existe
+                $cliente = $item->cliente && $item->cliente->persona ? $item->cliente->persona->nombre : 'Cliente General';
+                
+                fputcsv($archivo, [
+                    '#' . str_pad($item->id, 4, '0', STR_PAD_LEFT),
+                    'Entrega para: ' . $cliente,
+                    $item->estado,
+                    \Carbon\Carbon::parse($item->fecha)->format('d/m/Y h:i A'),
+                    '$' . number_format($item->total_pago, 2)
+                ]);
+            }
+            fclose($archivo);
+        };
+
+        return response()->stream($callback, 200, $encabezados);
     }
 }

@@ -54,21 +54,24 @@
         <!-- SECCIÓN: VENTAS -->
         <p class="px-4 pt-6 pb-2 text-[10px] font-black text-gray-300 uppercase tracking-widest">Ventas</p>
 
-        <a href="#"
-           class="flex items-center justify-between px-4 py-3 rounded-2xl font-bold transition-all duration-300 {{ request()->routeIs('admin.pedidos.*') ? $activo : $inactivo }}">
-            <div class="flex items-center gap-3">
-                <i class="fas fa-receipt w-6 text-center"></i>
-                <span>Pedidos</span>
-            </div>
-            <span class="bg-rosa-fuerte text-white text-[10px] px-2 py-0.5 rounded-full font-black">3</span>
-        </a>
+        <!-- Botón de Pedidos con contador dinámico -->
+<a href="{{ route('admin.pedidos.index') }}"
+   class="flex items-center justify-between px-4 py-3 rounded-2xl font-bold transition-all duration-300 {{ request()->routeIs('admin.pedidos.index') ? $activo : $inactivo }}">
+    <div class="flex items-center gap-3">
+        <i class="fas fa-receipt w-6 text-center"></i>
+        <span>Pedidos</span>
+    </div>
+    <span class="bg-rosa-fuerte text-white text-[10px] px-2 py-0.5 rounded-full font-black">
+        {{ \App\Models\Pedido::where('estado', 'Pendiente')->count() }}
+    </span>
+</a>
 
-        <a href="#"
-           class="flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition-all duration-300 {{ request()->routeIs('admin.reportes.*') ? $activo : $inactivo }}">
-            <i class="fas fa-chart-line w-6 text-center"></i>
-            <span>Reportes</span>
-        </a>
-
+<!-- Botón de Reportes (Ahora con su propia ruta funcional) -->
+<a href="{{ route('admin.reportes.index') }}"
+   class="flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition-all duration-300 {{ request()->routeIs('admin.reportes.index') ? $activo : $inactivo }}">
+    <i class="fas fa-chart-line w-6 text-center"></i>
+    <span>Reportes</span>
+</a>
         <!-- SECCIÓN: USUARIOS -->
         <p class="px-4 pt-6 pb-2 text-[10px] font-black text-gray-300 uppercase tracking-widest">Usuarios</p>
 

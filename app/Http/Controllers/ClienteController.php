@@ -1,0 +1,243 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Producto;
+use App\Models\Categoria;
+use App\Models\Carrito;
+use App\Models\Pedido;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+
+class ClienteController extends Controller
+{
+    // ==========================================
+    // 1. CATÁLOGO Y PROMOCIONES
+    // ==========================================
+    public function index()
+    {
+        $productos = Producto::with(['categoria', 'promociones'])->get();
+        $categorias = Categoria::all();
+        return view('cliente.catalog.index', compact('productos', 'categorias'));
+    }
+
+    public function show($id)
+    {
+        $producto = Producto::with(['categoria', 'promociones'])->findOrFail($id);
+        $relacionados = Producto::where('categoria_id', $producto->categoria_id)
+                                ->where('id', '!=', $id)
+                                ->take(4)->get();
+        return view('cliente.catalog.show', compact('producto', 'relacionados'));
+    }
+
+    public function promociones()
+    {
+        $productos = Producto::whereHas('promociones', function($q) {
+            $q->where('estado', 1);
+        })->with('promociones')->get();
+
+        return view('cliente.catalog.promociones', compact('productos'));
+    }
+
+    // ==========================================
+    // 2. CARRITO DE COMPRAS
+    // ==========================================
+    public function carrito()
+    {
+        $items = Carrito::with('producto')->where('cuenta_id', Auth::id())->get();
+        $recomendaciones = Producto::inRandomOrder()->take(4)->get();
+        return view('cliente.cart.index', compact('items', 'recomendaciones'));
+    }
+
+    public function agregarAlCarrito(Request $request, $id)
+    {
+        $cantidad = $request->input('cantidad', 1);
+        $item = Carrito::where('cuenta_id', Auth::id())->where('producto_id', $id)->first();
+
+        // Validar que haya stock suficiente antes de agregar al carrito
+        $producto = Producto::findOrFail($id);
+        $cantidadTotal = $item ? $item->cantidad + $cantidad : $cantidad;
+
+        if ($cantidadTotal > $producto->stock) {
+            return back()->with('error', 'Lo sentimos, solo tenemos ' . $producto->stock . ' unidades disponibles.');
+        }
+
+        if ($item) {
+            $item->increment('cantidad', $cantidad);
+        } else {
+            Carrito::create([
+                'cuenta_id' => Auth::id(),
+                'producto_id' => $id,
+                'cantidad' => $cantidad
+            ]);
+        }
+        return back()->with('success', '¡Añadido al carrito!');
+    }
+
+    public function eliminarDelCarrito($id)
+    {
+        Carrito::where('cuenta_id', Auth::id())->where('id', $id)->delete();
+        return back()->with('success', 'Producto removido del carrito.');
+    }
+
+    // ==========================================
+    // 3. MIS DIRECCIONES
+    // ==========================================
+    public function direcciones()
+    {
+        $direcciones = DB::table('direcciones_cliente')->where('cuenta_id', Auth::id())->get();
+        return view('cliente.direcciones.index', compact('direcciones'));
+    }
+
+    public function storeDireccion(Request $request)
+    {
+        $request->validate([
+            'nombre_identificador' => 'required|string|max:50',
+            'calle'          => 'required|string|max:100',
+            'numero_ext'     => 'required|string|max:10',
+            'colonia'        => 'required|string|max:100',
+            'codigo_postal'  => 'required|string|max:10',
+        ]);
+
+        $esLaPrimera = DB::table('direcciones_cliente')->where('cuenta_id', Auth::id())->count() == 0 ? 1 : 0;
+
+        DB::table('direcciones_cliente')->insert([
+            'cuenta_id'            => Auth::id(),
+            'nombre_identificador' => $request->nombre_identificador,
+            'calle'                => $request->calle,
+            'numero_ext'           => $request->numero_ext, 
+            'colonia'              => $request->colonia,
+            'codigo_postal'        => $request->codigo_postal, 
+            'es_principal'         => $esLaPrimera
+        ]);
+
+        return back()->with('success', '¡Dirección guardada exitosamente!');
+    }
+
+    public function destroyDireccion($id)
+    {
+        DB::table('direcciones_cliente')->where('id', $id)->where('cuenta_id', Auth::id())->delete();
+        return back()->with('success', 'Dirección eliminada correctamente.');
+    }
+
+    // ==========================================
+    // 4. CHECKOUT Y FACTURACIÓN
+    // ==========================================
+    public function checkout()
+    {
+        $items = Carrito::with('producto')->where('cuenta_id', Auth::id())->get();
+        if ($items->isEmpty()) return redirect()->route('cliente.carrito');
+        
+        $direcciones = DB::table('direcciones_cliente')->where('cuenta_id', Auth::id())->get();
+        return view('cliente.cart.checkout', compact('items', 'direcciones'));
+    }
+
+    public function confirmarPedido(Request $request)
+    {
+        $request->validate([
+            'direccion_id' => 'required',
+            'metodo_pago' => 'required'
+        ]);
+
+        $itemsCarrito = Carrito::with('producto')->where('cuenta_id', Auth::id())->get();
+        $total = $itemsCarrito->sum(fn($i) => $i->producto->precio * $i->cantidad);
+
+        DB::transaction(function () use ($request, $total, $itemsCarrito) {
+            // 1. Crear el Pedido
+            $pedido = Pedido::create([
+                'cuenta_id' => Auth::id(),
+                'direccion_id' => $request->direccion_id,
+                'fecha' => now(),
+                'estado' => 'Pendiente',
+                'metodo_pago' => $request->metodo_pago,
+                'total_pago' => $total
+            ]);
+            
+            // 2. ¡LA MATEMÁTICA DEL STOCK! 
+            // Recorremos lo que hay en el carrito y le restamos esa cantidad a cada pastel
+            foreach ($itemsCarrito as $item) {
+                $producto = $item->producto;
+                // Nos aseguramos de que el stock no baje de cero
+                $nuevoStock = max(0, $producto->stock - $item->cantidad);
+                $producto->update(['stock' => $nuevoStock]);
+            }
+
+            // 3. Vaciar el carrito
+            Carrito::where('cuenta_id', Auth::id())->delete();
+        });
+
+        return redirect()->route('cliente.catalogo.index')->with('success', '¡Pedido realizado con éxito! Prepárate para algo delicioso.');
+    }
+
+    public function factura($id)
+    {
+        $pedido = Pedido::with(['cliente.persona'])->findOrFail($id);
+        $pedido->direccion = DB::table('direcciones_cliente')->where('id', $pedido->direccion_id)->first();
+        return view('cliente.pedidos.factura', compact('pedido'));
+    }
+
+    // ==========================================
+    // 5. MIS COMPRAS (HISTORIAL)
+    // ==========================================
+    public function compras()
+    {
+        $pedidos = Pedido::where('cuenta_id', Auth::id())->orderBy('fecha', 'desc')->get();
+        return view('cliente.pedidos.index', compact('pedidos')); 
+    }
+
+    // ==========================================
+    // 6. PERFIL Y MÉTODOS DE PAGO
+    // ==========================================
+    public function perfil()
+    {
+        $usuario = Auth::user();
+        return view('cliente.perfil.index', compact('usuario')); 
+    }
+
+    public function actualizarPerfil(Request $request)
+    {
+        $usuario = Auth::user();
+        $usuario->username = $request->username; 
+        $usuario->correo = $request->correo;
+        
+        if ($request->filled('password')) {
+            $usuario->password = bcrypt($request->password); 
+        }
+        $usuario->save();
+
+        return redirect()->route('cliente.perfil')->with('success', '¡Perfil actualizado!');
+    }
+
+    public function metodosPago()
+    {
+        $tarjetas = DB::table('tarjetas_cliente')->where('cuenta_id', Auth::id())->get();
+        return view('cliente.pagos.index', compact('tarjetas'));
+    }
+
+    public function storeMetodoPago(Request $request)
+    {
+        $request->validate([
+            'nombre_tarjeta' => 'required|string|max:100',
+            'numero_tarjeta' => 'required|string|min:15|max:19',
+        ]);
+
+        $numeroLimpio = preg_replace('/\s+/', '', $request->numero_tarjeta);
+        $terminacion = substr($numeroLimpio, -4);
+
+        DB::table('tarjetas_cliente')->insert([
+            'cuenta_id' => Auth::id(),
+            'nombre_tarjeta' => $request->nombre_tarjeta,
+            'terminacion' => $terminacion,
+            'token_pago' => 'tok_' . \Illuminate\Support\Str::random(24),
+        ]);
+
+        return redirect()->route('cliente.metodos_pago')->with('success', '¡Tarjeta agregada con éxito!');
+    }
+
+    public function destroyMetodoPago($id)
+    {
+        DB::table('tarjetas_cliente')->where('id', $id)->where('cuenta_id', Auth::id())->delete();
+        return redirect()->route('cliente.metodos_pago')->with('success', 'Tarjeta eliminada de tu cuenta.');
+    }
+}

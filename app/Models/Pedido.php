@@ -7,7 +7,17 @@ class Pedido extends Model
 {
     protected $table = 'pedidos';
     public $timestamps = false;
-    protected $fillable = ['cuenta_id', 'direccion_id', 'repartidor_id', 'fecha', 'estado'];
+    
+    // AQUÍ ESTÁ LA MAGIA: Agregamos metodo_pago y total_pago
+    protected $fillable = [
+        'cuenta_id', 
+        'direccion_id', 
+        'repartidor_id', 
+        'fecha', 
+        'estado', 
+        'metodo_pago', 
+        'total_pago'
+    ];
 
     // Cliente que compró
     public function cliente() {
