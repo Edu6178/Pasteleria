@@ -1,36 +1,92 @@
-<aside class="w-72 bg-white border-r border-pink-100 flex flex-col h-full shrink-0 shadow-[4px_0_24px_rgba(253,226,239,0.5)] z-20">
-    <div class="h-24 flex items-center justify-center gap-3 border-b border-pink-50">
-        <div class="bg-rosa-claro p-2.5 rounded-full text-rosa-fuerte shadow-sm mt-1">
+@php
+    // Definimos los estilos para asegurar que NO se traslapen
+    $activo = 'bg-rosa-fuerte text-white shadow-md shadow-pink-200 scale-[1.02]';
+    $inactivo = 'text-gray-500 hover:bg-rosa-claro hover:text-rosa-fuerte transition-all duration-300';
+@endphp
+
+<aside class="w-72 bg-white border-r border-pink-100 flex flex-col h-full shrink-0 shadow-[4px_0_24px_rgba(253,226,239,0.5)] z-20 overflow-y-auto no-scrollbar" style="scrollbar-width: none;">
+    
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+
+    <!-- Encabezado: Área Técnica -->
+    <div class="h-24 flex items-center justify-center gap-3 border-b border-pink-50 shrink-0">
+        <div class="bg-rosa-claro p-2.5 rounded-full text-rosa-fuerte shadow-sm">
             <i class="fas fa-mitten text-xl"></i>
         </div>
-        <h1 class="font-serif text-2xl font-bold text-rosa-fuerte tracking-tight">Área Técnica</h1>
+        <div>
+            <h1 class="font-serif text-xl font-bold text-rosa-fuerte leading-none">Área Técnica</h1>
+            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">
+                {{ auth()->user()->tipoTrabajador->nombre_tipo ?? 'Personal' }}
+            </p>
+        </div>
     </div>
 
-    <nav class="flex-1 px-4 py-8 overflow-y-auto space-y-2">
-        <p class="px-4 text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">Gestión</p>
+    <!-- Navegación Principal -->
+    <nav class="flex-1 px-4 py-8 space-y-2">
+        <p class="px-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-4">Operaciones</p>
 
-        <a href="{{ route('dashboard') }}" class="flex items-center gap-4 px-4 py-3.5 bg-rosa-fuerte text-white rounded-2xl shadow-md shadow-pink-200 hover:bg-rosa-hover transition-all group">
-            <i class="fas fa-home text-lg"></i>
-            <span class="font-bold text-sm tracking-wide">Inicio</span>
+        <!-- INICIO -->
+        <a href="{{ route('dashboard') }}" 
+           class="flex items-center gap-4 px-5 py-4 rounded-2xl font-bold text-[15px] {{ request()->routeIs('dashboard') ? $activo : $inactivo }}">
+            <i class="fas fa-home text-lg w-6 text-center"></i>
+            <span>Inicio</span>
         </a>
 
-        <a href="#" class="flex items-center gap-4 px-4 py-3.5 text-gray-500 hover:bg-rosa-claro hover:text-rosa-fuerte rounded-2xl transition-all group">
-            <i class="fas fa-clipboard-list text-lg group-hover:scale-110 transition-transform"></i>
-            <span class="font-bold text-sm tracking-wide">Pedidos a Preparar</span>
-            <span class="ml-auto bg-yellow-100 text-yellow-600 text-xs font-bold px-2 py-0.5 rounded-full">5</span>
+        <!-- 1. RECEPCIÓN (Nuevos Pedidos) -->
+        <a href="{{ route('empleado.pedidos.recepcion') }}" 
+           class="flex items-center gap-4 px-5 py-4 rounded-2xl font-bold text-[15px] {{ request()->routeIs('empleado.pedidos.recepcion') ? $activo : $inactivo }}">
+            <i class="fas fa-bell text-lg w-6 text-center"></i>
+            <span>Nuevos Pedidos</span>
         </a>
 
-        <a href="#" class="flex items-center gap-4 px-4 py-3.5 text-gray-500 hover:bg-rosa-claro hover:text-rosa-fuerte rounded-2xl transition-all group">
-            <i class="fas fa-boxes text-lg group-hover:scale-110 transition-transform"></i>
-            <span class="font-bold text-sm tracking-wide">Ver Inventario</span>
+        <!-- 2. COCINA (Preparación) -->
+        <a href="{{ route('empleado.pedidos.index') }}" 
+           class="flex items-center gap-4 px-5 py-4 rounded-2xl font-bold text-[15px] {{ request()->routeIs('empleado.pedidos.index') ? $activo : $inactivo }}">
+            <i class="fas fa-blender text-lg w-6 text-center"></i>
+            <span>Cocina / Preparación</span>
+        </a>
+
+        <!-- 3. ENVÍOS (Logística) -->
+        <a href="{{ route('empleado.envios.index') }}" 
+           class="flex items-center justify-between px-5 py-4 rounded-2xl font-bold text-[15px] {{ request()->routeIs('empleado.envios.*') ? $activo : $inactivo }}">
+            <div class="flex items-center gap-4">
+                <i class="fas fa-truck-fast text-lg w-6 text-center"></i>
+                <span>Envíos / Logística</span>
+            </div>
+        </a>
+
+        <!-- 4. EXCEL (Producción) -->
+        <a href="{{ route('empleado.produccion') }}" 
+           class="flex items-center gap-4 px-5 py-4 rounded-2xl font-bold text-[15px] {{ request()->routeIs('empleado.produccion') ? $activo : $inactivo }}">
+            <i class="fas fa-file-excel text-lg w-6 text-center"></i>
+            <span>Historial Mensual</span>
+        </a>
+
+        <!-- 5. INVENTARIO -->
+        <a href="{{ route('empleado.inventario') }}" 
+           class="flex items-center gap-4 px-5 py-4 rounded-2xl font-bold text-[15px] {{ request()->routeIs('empleado.inventario') ? $activo : $inactivo }}">
+            <i class="fas fa-boxes text-lg w-6 text-center"></i>
+            <span>Inventario</span>
+        </a>
+
+        <p class="px-5 pt-8 pb-3 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Configuración</p>
+
+        <a href="{{ route('admin.perfil.index') }}" 
+           class="flex items-center gap-4 px-5 py-4 rounded-2xl font-bold text-[15px] {{ request()->routeIs('admin.perfil.*') ? $activo : $inactivo }}">
+            <i class="fas fa-user-circle text-lg w-6 text-center"></i>
+            <span>Mi Perfil</span>
         </a>
     </nav>
 
-    <div class="p-6 border-t border-pink-50 bg-gradient-to-t from-fondo-suave to-white">
+    <!-- PIE DE SIDEBAR -->
+    <div class="p-6 border-t border-pink-50">
         <form action="{{ route('logout') }}" method="POST">
             @csrf
-            <button type="submit" class="flex items-center justify-center gap-3 w-full py-3 px-4 text-rosa-fuerte bg-rosa-claro/50 hover:bg-rosa-claro rounded-2xl font-bold transition-colors">
-                <i class="fas fa-sign-out-alt"></i> Salir del turno
+            <button type="submit" class="flex items-center justify-center gap-3 w-full py-4 px-4 text-rosa-fuerte bg-rosa-claro/50 hover:bg-rosa-claro rounded-[20px] font-bold transition-all group">
+                <i class="fas fa-sign-out-alt group-hover:translate-x-1 transition-transform"></i> 
+                <span>Finalizar Turno</span>
             </button>
         </form>
     </div>

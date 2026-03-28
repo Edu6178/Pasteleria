@@ -93,18 +93,17 @@
         <!-- SECCIÓN: SISTEMA (BOTONES RECUPERADOS) -->
         <p class="px-4 pt-6 pb-2 text-[10px] font-black text-gray-300 uppercase tracking-widest">Sistema</p>
 
-        <a href="#"
-           class="flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition-all duration-300 {{ request()->routeIs('admin.perfil.*') ? $activo : $inactivo }}">
-            <i class="fas fa-user-circle w-6 text-center"></i>
-            <span>Mi Perfil</span>
-        </a>
+     <a href="{{ route('admin.perfil.index') }}" 
+   class="flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition-all duration-300 {{ request()->routeIs('admin.perfil.*') ? $activo : $inactivo }}">
+    <i class="fas fa-user-circle w-6 text-center"></i>
+    <span>Mi Perfil</span>
+</a>
 
-        <a href="#"
-           class="flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition-all duration-300 {{ request()->routeIs('admin.configuracion.*') ? $activo : $inactivo }}">
-            <i class="fas fa-cog w-6 text-center"></i>
-            <span>Configuración</span>
-        </a>
-    </nav>
+<a href="{{ route('admin.configuracion.index') }}" 
+   class="flex items-center gap-3 px-4 py-3 rounded-2xl font-bold transition-all duration-300 {{ request()->routeIs('admin.configuracion.*') ? $activo : $inactivo }}">
+    <i class="fas fa-cog w-6 text-center"></i>
+    <span>Configuración</span>
+</a>
 
     <!-- BOTÓN CERRAR SESIÓN (Ancho y estético) -->
     <div class="mt-8 pt-4 border-t border-pink-50">

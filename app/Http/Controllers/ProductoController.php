@@ -2,22 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\Request;
 use App\Models\Producto;
 use App\Models\Categoria;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class ProductoController extends Controller
 {
+    // --- VISTA ADMIN ---
     public function index()
     {
-        // Cargamos los productos con su categoría y filtramos solo las promos vigentes y activas
-        $productos = Producto::with(['categoria', 'promociones' => function($query) {
-            $query->where('estado', 1)
-                ->whereDate('fecha_inicio', '<=', now())
-                ->whereDate('fecha_fin', '>=', now());
-        }])->get();
-
+        $productos = Producto::with(['categoria', 'promociones'])->get();
         $categorias = Categoria::all();
         return view('admin.productos.index', compact('productos', 'categorias'));
     }
@@ -25,37 +20,31 @@ class ProductoController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'nombre_p' => 'required|string|max:255',
-            'descripcion' => 'nullable|string',
-            'precio' => 'required|numeric|min:0',
-            'stock' => 'required|integer|min:0',
-            'foto' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:5120',
-            'categoria_id' => 'nullable|exists:categorias,id'
+            'nombre_p' => 'required|string|max:100',
+            'precio' => 'required|numeric',
+            'stock' => 'required|integer',
+            'categoria_id' => 'nullable|exists:categorias,id',
+            'foto' => 'nullable|image|max:2048'
         ]);
 
         $data = $request->all();
 
         if ($request->hasFile('foto')) {
-            $ruta = $request->file('foto')->store('productos', 'public');
-            $data['foto'] = $ruta;
+            $data['foto'] = $request->file('foto')->store('productos', 'public');
         }
 
         Producto::create($data);
-
-        return redirect()->route('admin.productos.index')->with('success', 'Producto creado exitosamente.');
+        return back()->with('success', 'Pastel agregado al catálogo.');
     }
 
     public function update(Request $request, $id)
     {
         $producto = Producto::findOrFail($id);
-
+        
         $request->validate([
-            'nombre_p' => 'required|string|max:255',
-            'descripcion' => 'nullable|string',
-            'precio' => 'required|numeric|min:0',
-            'stock' => 'required|integer|min:0',
-            'foto' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:5120',
-            'categoria_id' => 'nullable|exists:categorias,id'
+            'nombre_p' => 'required|string|max:100',
+            'precio' => 'required|numeric',
+            'stock' => 'required|integer'
         ]);
 
         $data = $request->all();
@@ -64,13 +53,11 @@ class ProductoController extends Controller
             if ($producto->foto) {
                 Storage::disk('public')->delete($producto->foto);
             }
-            $ruta = $request->file('foto')->store('productos', 'public');
-            $data['foto'] = $ruta;
+            $data['foto'] = $request->file('foto')->store('productos', 'public');
         }
 
         $producto->update($data);
-
-        return redirect()->route('admin.productos.index')->with('success', 'Producto actualizado.');
+        return back()->with('success', 'Producto actualizado.');
     }
 
     public function destroy($id)
@@ -80,7 +67,16 @@ class ProductoController extends Controller
             Storage::disk('public')->delete($producto->foto);
         }
         $producto->delete();
+        return back()->with('success', 'Producto eliminado.');
+    }
 
-        return redirect()->route('admin.productos.index')->with('success', 'Producto eliminado.');
+    // --- VISTA EMPLEADO (Solo Lectura) ---
+    public function inventarioEmpleado()
+    {
+        $productos = Producto::with('categoria')->get();
+        $categorias = Categoria::all();
+        
+        // Ajustado a tu estructura de carpetas: empleado/inventario/inventario.blade.php
+        return view('empleado.inventario.inventario', compact('productos', 'categorias'));
     }
 }

@@ -16,20 +16,21 @@
     @endif
 
     <!-- Barra de Búsqueda -->
-    <div class="bg-white p-4 rounded-3xl shadow-sm border border-pink-50 mb-6 max-w-5xl flex items-center">
+    <div class="bg-white p-4 rounded-3xl shadow-sm border border-pink-50 mb-6 max-w-6xl flex items-center">
         <div class="relative w-full md:w-1/2">
             <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-rosa-fuerte/50"></i>
             <input type="text" id="buscadorUsuarios" onkeyup="filtrarUsuarios()" placeholder="Buscar empleado por nombre o correo..." class="w-full pl-11 pr-4 py-2.5 rounded-full bg-fondo-suave border border-pink-100 focus:border-rosa-fuerte focus:bg-white focus:outline-none transition-colors text-sm text-gray-700">
         </div>
     </div>
 
-    <div class="bg-white rounded-3xl shadow-sm border border-pink-50 overflow-hidden max-w-5xl">
+    <div class="bg-white rounded-3xl shadow-sm border border-pink-50 overflow-hidden max-w-6xl">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
                 <tr class="bg-fondo-suave text-gray-500 text-xs uppercase tracking-wider">
                     <th class="px-6 py-4 font-bold rounded-tl-lg">Empleado</th>
                     <th class="px-6 py-4 font-bold">Correo Electrónico</th>
+                    <th class="px-6 py-4 font-bold text-center">Encargado</th>
                     <th class="px-6 py-4 font-bold text-center">Estado</th>
                     <th class="px-6 py-4 font-bold text-center rounded-tr-lg">Acciones</th>
                 </tr>
@@ -57,10 +58,18 @@
                         <td class="px-6 py-4 font-medium text-gray-600 correo-user">
                             <i class="fas fa-envelope text-gray-400 mr-1"></i> {{ $cuenta->correo }}
                         </td>
+                        
+                        <!-- NUEVA COLUMNA: ENCARGADO -->
                         <td class="px-6 py-4 text-center">
-                                <span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-bold border border-green-200">
-                                    <i class="fas fa-check-circle mr-1 text-[10px]"></i> Aprobado
-                                </span>
+                            <span class="bg-blue-50 text-blue-600 px-3 py-1 rounded-full text-xs font-bold border border-blue-100">
+                                {{ $cuenta->tipoTrabajador->nombre_tipo ?? '#' }}
+                            </span>
+                        </td>
+
+                        <td class="px-6 py-4 text-center">
+                            <span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-bold border border-green-200">
+                                <i class="fas fa-check-circle mr-1 text-[10px]"></i> Aprobado
+                            </span>
                         </td>
                         <td class="px-6 py-4 flex justify-center gap-2">
                             <form action="{{ route('admin.usuarios.destroy', $cuenta->id) }}" method="POST" onsubmit="return confirm('¿Seguro que deseas eliminar a este empleado y revocarle el acceso permanentemente?');">
@@ -74,7 +83,8 @@
                     </tr>
                 @empty
                     <tr id="filaVacia">
-                        <td colspan="4" class="px-6 py-12 text-center text-gray-400">
+                        <!-- Ajuste de colspan a 5 -->
+                        <td colspan="5" class="px-6 py-12 text-center text-gray-400">
                             <div class="bg-fondo-suave w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
                                 <i class="fas fa-user-tie text-3xl text-purple-500/50"></i>
                             </div>
@@ -85,7 +95,8 @@
                 @endforelse
 
                 <tr id="sinResultados" class="hidden">
-                    <td colspan="4" class="px-6 py-8 text-center text-gray-400">
+                    <!-- Ajuste de colspan a 5 -->
+                    <td colspan="5" class="px-6 py-8 text-center text-gray-400">
                         <i class="fas fa-search-minus text-3xl mb-3 text-gray-300"></i>
                         <p class="font-bold">No se encontraron empleados con esa búsqueda.</p>
                     </td>
