@@ -13,6 +13,12 @@
         <h1 class="font-serif text-2xl font-bold text-rosa-fuerte tracking-tight">Tulipanes</h1>
     </div>
 
+    
+        <a href="{{ route('dashboard') }}" class="flex items-center gap-4 px-5 py-4 rounded-2xl font-bold text-[15px] {{ request()->routeIs('dashboard') ? $activo : $inactivo }}">
+            <i class="fas fa-home text-lg w-6 text-center"></i>
+            <span>Mi Panel</span>
+        </a>
+
     <nav class="flex-1 px-4 py-8 space-y-2">
         <p class="px-4 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-4">Explorar</p>
 
@@ -20,6 +26,11 @@
             <i class="fas fa-store text-lg w-6 text-center"></i>
             <span>Ver Catálogo</span>
         </a>
+
+        <a href="{{ route('cliente.favoritos') }}" class="flex items-center gap-4 px-5 py-4 rounded-2xl font-bold text-[15px] {{ request()->routeIs('cliente.favoritos') ? $activo : $inactivo }}">
+    <i class="fas fa-heart text-lg w-6 text-center"></i>
+    <span>Mis Favoritos</span>
+</a>
 
         <!-- BOTÓN DE PROMOCIONES (NUEVO) -->
         <a href="{{ route('cliente.promociones') }}" class="flex items-center gap-4 px-5 py-4 rounded-2xl font-bold text-[15px] {{ request()->routeIs('cliente.promociones') ? $activo : $inactivo }}">

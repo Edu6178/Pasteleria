@@ -190,6 +190,10 @@ Route::middleware('auth')->group(function () {
     // Agrega esta nueva línea para poder borrarlas:
     Route::delete('/metodos-pago/{id}', [App\Http\Controllers\ClienteController::class, 'destroyMetodoPago'])->name('cliente.metodos_pago.destroy');
 
+    Route::post('/cliente/favoritos/toggle/{id}', [App\Http\Controllers\ClienteController::class, 'toggleFavorito'])->name('cliente.favoritos.toggle');
+    Route::get('/cliente/favoritos', [App\Http\Controllers\ClienteController::class, 'favoritos'])->name('cliente.favoritos');
+
+
     });
 });
 

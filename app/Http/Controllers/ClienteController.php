@@ -6,6 +6,7 @@ use App\Models\Producto;
 use App\Models\Categoria;
 use App\Models\Carrito;
 use App\Models\Pedido;
+use App\Models\Favorito;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -41,7 +42,43 @@ class ClienteController extends Controller
     }
 
     // ==========================================
-    // 2. CARRITO DE COMPRAS
+    // 2. FAVORITOS (WISHLIST) - ¡NUEVO!
+    // ==========================================
+    public function favoritos()
+    {
+        // Traemos todos los favoritos del cliente logueado
+        $favoritos = Favorito::with('producto.categoria')
+                    ->where('cuenta_id', Auth::id())
+                    ->get();
+                    
+        return view('cliente.favoritos.index', compact('favoritos'));
+    }
+
+    public function toggleFavorito($producto_id)
+    {
+        $cuentaId = Auth::id();
+        
+        // Verificamos si el cliente ya le había dado corazón a este pastel
+        $favorito = Favorito::where('cuenta_id', $cuentaId)
+                            ->where('producto_id', $producto_id)
+                            ->first();
+
+        if ($favorito) {
+            // Si ya lo tenía, lo borramos (Corazón gris)
+            $favorito->delete();
+            return response()->json(['status' => 'removed', 'message' => 'Eliminado de favoritos']);
+        } else {
+            // Si no lo tenía, lo agregamos (Corazón rojo)
+            Favorito::create([
+                'cuenta_id' => $cuentaId,
+                'producto_id' => $producto_id
+            ]);
+            return response()->json(['status' => 'added', 'message' => 'Añadido a favoritos']);
+        }
+    }
+
+    // ==========================================
+    // 3. CARRITO DE COMPRAS
     // ==========================================
     public function carrito()
     {
@@ -55,7 +92,6 @@ class ClienteController extends Controller
         $cantidad = $request->input('cantidad', 1);
         $item = Carrito::where('cuenta_id', Auth::id())->where('producto_id', $id)->first();
 
-        // Validar que haya stock suficiente antes de agregar al carrito
         $producto = Producto::findOrFail($id);
         $cantidadTotal = $item ? $item->cantidad + $cantidad : $cantidad;
 
@@ -82,7 +118,7 @@ class ClienteController extends Controller
     }
 
     // ==========================================
-    // 3. MIS DIRECCIONES
+    // 4. MIS DIRECCIONES
     // ==========================================
     public function direcciones()
     {
@@ -122,7 +158,7 @@ class ClienteController extends Controller
     }
 
     // ==========================================
-    // 4. CHECKOUT Y FACTURACIÓN
+    // 5. CHECKOUT Y FACTURACIÓN
     // ==========================================
     public function checkout()
     {
@@ -144,7 +180,6 @@ class ClienteController extends Controller
         $total = $itemsCarrito->sum(fn($i) => $i->producto->precio * $i->cantidad);
 
         DB::transaction(function () use ($request, $total, $itemsCarrito) {
-            // 1. Crear el Pedido
             $pedido = Pedido::create([
                 'cuenta_id' => Auth::id(),
                 'direccion_id' => $request->direccion_id,
@@ -154,16 +189,12 @@ class ClienteController extends Controller
                 'total_pago' => $total
             ]);
             
-            // 2. ¡LA MATEMÁTICA DEL STOCK! 
-            // Recorremos lo que hay en el carrito y le restamos esa cantidad a cada pastel
             foreach ($itemsCarrito as $item) {
                 $producto = $item->producto;
-                // Nos aseguramos de que el stock no baje de cero
                 $nuevoStock = max(0, $producto->stock - $item->cantidad);
                 $producto->update(['stock' => $nuevoStock]);
             }
 
-            // 3. Vaciar el carrito
             Carrito::where('cuenta_id', Auth::id())->delete();
         });
 
@@ -178,7 +209,7 @@ class ClienteController extends Controller
     }
 
     // ==========================================
-    // 5. MIS COMPRAS (HISTORIAL)
+    // 6. MIS COMPRAS Y PERFIL
     // ==========================================
     public function compras()
     {
@@ -186,9 +217,6 @@ class ClienteController extends Controller
         return view('cliente.pedidos.index', compact('pedidos')); 
     }
 
-    // ==========================================
-    // 6. PERFIL Y MÉTODOS DE PAGO
-    // ==========================================
     public function perfil()
     {
         $usuario = Auth::user();

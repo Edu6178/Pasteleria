@@ -25,7 +25,7 @@
     @endforeach
 </div>
 
-<!-- Grid de Productos (Usando $productos correctamente) -->
+<!-- Grid de Productos -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-10">
     @foreach($productos as $producto)
     <div class="group bg-white rounded-[3rem] overflow-hidden border border-pink-50 shadow-sm hover:shadow-2xl hover:-translate-y-3 transition-all duration-500 item-pastel flex flex-col h-full" data-cat="{{ strtolower($producto->categoria->tipo_categoria ?? '') }}">
@@ -47,9 +47,18 @@
                      alt="{{ $producto->nombre_p }}">
             </a>
 
-            <!-- Botón de Favorito -->
-            <button class="absolute top-6 right-6 w-10 h-10 bg-white/80 backdrop-blur-md text-gray-400 rounded-full flex items-center justify-center hover:text-rosa-fuerte transition-colors">
-                <i class="far fa-heart"></i>
+            <!-- VERIFICACIÓN DE FAVORITOS EN LA BD -->
+            @php
+                try {
+                    $esFavorito = \App\Models\Favorito::where('cuenta_id', auth()->id())->where('producto_id', $producto->id)->exists();
+                } catch (\Exception $e) {
+                    $esFavorito = false;
+                }
+            @endphp
+
+            <!-- Botón de Favorito Dinámico -->
+            <button id="btn-favorito-{{ $producto->id }}" onclick="toggleFavorito({{ $producto->id }})" class="absolute top-6 right-6 w-10 h-10 bg-white/90 backdrop-blur-md rounded-full flex items-center justify-center text-xl transition-all shadow-md {{ $esFavorito ? 'text-red-500' : 'text-gray-400 hover:text-rosa-fuerte' }}">
+                <i id="icono-corazon-{{ $producto->id }}" class="{{ $esFavorito ? 'fas' : 'far' }} fa-heart transition-transform duration-300"></i>
             </button>
         </div>
 
@@ -63,12 +72,18 @@
             <div class="flex justify-between items-center pt-4 border-t border-pink-50">
                 <p class="text-2xl font-black text-gray-800">${{ number_format($producto->precio, 2) }}</p>
                 
+                @if($producto->stock > 0)
                 <form action="{{ route('cliente.carrito.agregar', $producto->id) }}" method="POST">
                     @csrf
-                    <button type="submit" class="w-12 h-12 bg-rosa-fuerte text-white rounded-2xl shadow-lg shadow-pink-100 flex items-center justify-center hover:bg-rosa-hover transition-all">
+                    <button type="submit" class="w-12 h-12 bg-rosa-fuerte text-white rounded-2xl shadow-lg shadow-pink-100 flex items-center justify-center hover:bg-rosa-hover transition-all" title="Añadir 1 al carrito">
                         <i class="fas fa-plus"></i>
                     </button>
                 </form>
+                @else
+                <div class="w-12 h-12 bg-gray-100 text-gray-400 rounded-2xl flex items-center justify-center cursor-not-allowed" title="Agotado">
+                    <i class="fas fa-times"></i>
+                </div>
+                @endif
             </div>
         </div>
     </div>
@@ -76,6 +91,7 @@
 </div>
 
 <script>
+// Filtro de categorías
 function filtrar(cat) {
     const items = document.querySelectorAll('.item-pastel');
     items.forEach(item => {
@@ -83,6 +99,58 @@ function filtrar(cat) {
             item.style.display = 'flex';
         } else {
             item.style.display = 'none';
+        }
+    });
+}
+
+// --- LÓGICA DE FAVORITOS PARA EL CATÁLOGO (Ruta dinámica) ---
+function toggleFavorito(productoId) {
+    // Ahora buscamos el botón específico usando el ID del producto
+    const btn = document.getElementById('btn-favorito-' + productoId);
+    const icono = document.getElementById('icono-corazon-' + productoId);
+    
+    const esFavorito = icono.classList.contains('fas');
+    
+    // Animación Optimista (Optimistic UI)
+    if (esFavorito) {
+        icono.classList.replace('fas', 'far');
+        btn.classList.remove('text-red-500');
+        btn.classList.add('text-gray-400', 'hover:text-rosa-fuerte');
+    } else {
+        icono.classList.replace('far', 'fas');
+        btn.classList.remove('text-gray-400', 'hover:text-rosa-fuerte');
+        btn.classList.add('text-red-500');
+        icono.classList.add('scale-150');
+        setTimeout(() => icono.classList.remove('scale-150'), 300);
+    }
+
+    // Petición AJAX al servidor
+    let url = "{{ route('cliente.favoritos.toggle', ':id') }}".replace(':id', productoId);
+
+    fetch(url, {
+        method: 'POST',
+        headers: {
+            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+            'Accept': 'application/json',
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => {
+        if(!response.ok) throw new Error('Error en el servidor');
+        return response.json();
+    })
+    .then(data => console.log(data.message))
+    .catch(error => {
+        console.error('Error:', error);
+        // Si falla la conexión, revertimos la animación
+        if (esFavorito) {
+            icono.classList.replace('far', 'fas');
+            btn.classList.remove('text-gray-400', 'hover:text-rosa-fuerte');
+            btn.classList.add('text-red-500');
+        } else {
+            icono.classList.replace('fas', 'far');
+            btn.classList.remove('text-red-500');
+            btn.classList.add('text-gray-400', 'hover:text-rosa-fuerte');
         }
     });
 }

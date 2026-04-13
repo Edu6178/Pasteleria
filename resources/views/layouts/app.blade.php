@@ -32,7 +32,7 @@
         }
     </script>
 </head>
-<body class="font-sans text-gris-texto bg-gray-50 flex flex-col min-h-screen">
+<body class="font-sans text-gris-texto bg-gray-50 flex flex-col min-h-screen relative">
 
     <!-- Topbar Rosa -->
     <div class="bg-rosa-fuerte text-white text-sm py-2 px-4 hidden md:block">
@@ -51,7 +51,7 @@
     </div>
 
     <!-- Navegación -->
-    <nav class="bg-white shadow-sm sticky top-0 z-50">
+    <nav class="bg-white shadow-sm sticky top-0 z-40">
         <div class="container mx-auto px-4 max-w-7xl">
             <div class="flex justify-between items-center h-20"> 
 
@@ -65,13 +65,17 @@
                     </div>
                 </a>
 
-                <!-- CONSULTA A LA BASE DE DATOS PARA EL MENÚ -->
                 @php
-                    // Usamos try/catch por si la tabla está vacía o hay un error de conexión no rompa la página
                     try {
                         $categoriasMenu = \App\Models\Categoria::all();
+                        $itemsCarrito = auth()->check() ? \App\Models\Carrito::with('producto')->where('cuenta_id', auth()->id())->get() : collect([]);
+                        $cantidadCarrito = $itemsCarrito->sum('cantidad');
+                        $totalCarrito = $itemsCarrito->sum(function($item) { return $item->cantidad * ($item->producto->precio ?? 0); });
                     } catch (\Exception $e) {
                         $categoriasMenu = collect([]);
+                        $itemsCarrito = collect([]);
+                        $cantidadCarrito = 0;
+                        $totalCarrito = 0;
                     }
                 @endphp
 
@@ -80,20 +84,16 @@
                     <div class="flex space-x-6 font-semibold text-sm uppercase tracking-wide text-gray-600 h-full items-center">
                         <a href="{{ route('home') }}" class="hover:text-rosa-fuerte transition duration-300">Inicio</a>
                         
-                        <!-- DROPDOWN DE PRODUCTOS -->
                         <div class="relative group h-full flex items-center">
                             <a href="{{ route('productos') }}" class="hover:text-rosa-fuerte transition duration-300 flex items-center gap-1 cursor-pointer">
                                 Productos <i class="fas fa-chevron-down text-[10px] mt-0.5"></i>
                             </a>
                             
-                            <!-- Caja Desplegable -->
                             <div class="absolute top-full left-0 w-56 bg-white border border-gray-100 shadow-xl rounded-b-xl overflow-hidden opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50 transform origin-top group-hover:scale-100 scale-95">
                                 <div class="w-full h-1 bg-rosa-fuerte"></div>
                                 <a href="{{ route('productos') }}" class="block px-5 py-3 text-sm text-rosa-fuerte font-black border-b border-gray-50 hover:bg-rosa-claro transition-colors">
                                     Ver Todo el Catálogo
                                 </a>
-                                
-                                <!-- AQUI ESTÁ LA CORRECCIÓN: Buscamos el nombre correcto de la columna -->
                                 @foreach($categoriasMenu as $cat)
                                     <a href="{{ route('productos', ['categoria' => $cat->id]) }}" class="block px-5 py-3 text-sm text-gray-600 hover:bg-rosa-claro hover:text-rosa-fuerte border-b border-gray-50 transition-colors font-medium">
                                         {{ $cat->nombre_c ?? $cat->tipo_categoria ?? $cat->nombre ?? 'Categoría' }}
@@ -106,11 +106,25 @@
                         <a href="#footer" class="hover:text-rosa-fuerte transition duration-300">Contacto</a>
                     </div>
 
-                    <!-- Botones de Autenticación -->
-                    <div class="flex items-center space-x-3 pl-6 border-l border-gray-200">
+                    <!-- Zona de Usuario y Carrito -->
+                    <div class="flex items-center space-x-4 pl-6 border-l border-gray-200">
                         @auth
-                            <a href="{{ auth()->user()->rol->nombre_rol === 'Cliente' ? route('cliente.dashboard') : route('dashboard') }}" class="text-sm font-bold bg-rosa-fuerte text-white px-5 py-2.5 rounded-full hover:bg-rosa-hover transition shadow-md flex items-center gap-2">
-                                <i class="fas fa-user-circle"></i> Mi Panel
+                            @php
+                                $rolGlobal = strtolower(auth()->user()->rol->nombre_rol ?? '');
+                            @endphp
+                            
+                            @if($rolGlobal === 'cliente')
+                                <!-- ICONO DE CANASTA CON ANIMACIÓN (SOLO CLIENTES) -->
+                                <button onclick="toggleCartDrawer()" class="relative p-2 text-gray-600 hover:text-rosa-fuerte transition duration-300" id="cart-icon-desktop">
+                                    <i class="fas fa-shopping-basket text-2xl"></i>
+                                    <span id="cart-count" class="absolute top-0 right-0 bg-rosa-fuerte text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center font-black border-2 border-white shadow-sm transform transition-transform duration-300">
+                                        {{ $cantidadCarrito }}
+                                    </span>
+                                </button>
+                            @endif
+
+                            <a href="{{ route('dashboard') }}" class="text-sm font-bold bg-rosa-claro text-rosa-fuerte px-5 py-2.5 rounded-full hover:bg-rosa-fuerte hover:text-white transition shadow-sm flex items-center gap-2 border border-pink-100">
+                                <i class="fas fa-user-circle"></i> Panel
                             </a>
                         @else
                             <a href="{{ route('login') }}" class="text-sm font-bold text-gray-600 hover:text-rosa-fuerte transition px-3 py-2">Ingresar</a>
@@ -121,7 +135,6 @@
                     </div>
                 </div>
 
-                <!-- Botón Menú Móvil -->
                 <button id="mobile-menu-btn" class="md:hidden text-rosa-fuerte text-2xl focus:outline-none">
                     <i class="fas fa-bars"></i>
                 </button>
@@ -132,15 +145,12 @@
         <div id="mobile-menu" class="hidden md:hidden bg-white border-t absolute w-full shadow-2xl z-50 max-h-[80vh] overflow-y-auto">
             <a href="{{ route('home') }}" class="block py-4 px-6 text-gray-800 font-bold border-b border-gray-50">Inicio</a>
             
-            <!-- Acordeón Productos Móvil -->
             <button id="mobile-productos-btn" class="w-full flex justify-between items-center py-4 px-6 text-gray-800 font-bold border-b border-gray-50 focus:outline-none">
                 <span>Productos</span>
                 <i class="fas fa-chevron-down text-xs transition-transform" id="mobile-chevron"></i>
             </button>
             <div id="mobile-productos-menu" class="hidden bg-gray-50 border-b border-gray-100">
                 <a href="{{ route('productos') }}" class="block py-3 px-10 text-sm text-rosa-fuerte font-black border-b border-gray-200">Ver Todo el Catálogo</a>
-                
-                <!-- AQUI TAMBIÉN SE APLICA LA CORRECCIÓN -->
                 @foreach($categoriasMenu as $cat)
                     <a href="{{ route('productos', ['categoria' => $cat->id]) }}" class="block py-3 px-10 text-sm text-gray-600 hover:text-rosa-fuerte border-b border-gray-200">
                         {{ $cat->nombre_c ?? $cat->tipo_categoria ?? $cat->nombre ?? 'Categoría' }}
@@ -153,7 +163,15 @@
             
             <div class="p-6 flex flex-col gap-3 bg-gray-50">
                 @auth
-                    <a href="{{ auth()->user()->rol->nombre_rol === 'Cliente' ? route('cliente.dashboard') : route('dashboard') }}" class="w-full text-center py-3 bg-rosa-fuerte text-white font-bold rounded-full">Ir a mi Panel</a>
+                    @php
+                        $rolGlobalMobile = strtolower(auth()->user()->rol->nombre_rol ?? '');
+                    @endphp
+                    @if($rolGlobalMobile === 'cliente')
+                        <button onclick="toggleCartDrawer(); document.getElementById('mobile-menu').classList.add('hidden');" class="w-full text-center py-3 border-2 border-rosa-fuerte text-rosa-fuerte font-bold rounded-full flex items-center justify-center gap-2">
+                            <i class="fas fa-shopping-basket"></i> Ver mi canasta ({{ $cantidadCarrito }})
+                        </button>
+                    @endif
+                    <a href="{{ route('dashboard') }}" class="w-full text-center py-3 bg-rosa-fuerte text-white font-bold rounded-full">Ir a mi Panel</a>
                 @else
                     <a href="{{ route('login') }}" class="w-full text-center py-3 text-rosa-fuerte font-bold border-2 border-rosa-fuerte rounded-full">Ingresar</a>
                     <a href="{{ route('register') }}" class="w-full text-center py-3 bg-rosa-fuerte text-white font-bold rounded-full">Registrarse</a>
@@ -161,6 +179,73 @@
             </div>
         </div>
     </nav>
+
+    <!-- ============================================================== -->
+    <!-- PANEL LATERAL (MINI CARRITO) -->
+    <!-- ============================================================== -->
+    @auth
+    @if(strtolower(auth()->user()->rol->nombre_rol ?? '') === 'cliente')
+    <div id="cart-drawer" class="fixed inset-0 z-[60] hidden">
+        <!-- Fondo oscuro difuminado -->
+        <div class="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity opacity-0" id="cart-overlay" onclick="toggleCartDrawer()"></div>
+        
+        <!-- Panel Deslizable -->
+        <div class="absolute top-0 right-0 w-full max-w-md h-full bg-white shadow-2xl transform translate-x-full transition-transform duration-500 ease-in-out flex flex-col" id="cart-content">
+            
+            <!-- Encabezado del carrito -->
+            <div class="px-6 py-5 border-b border-pink-50 flex justify-between items-center bg-fondo-suave">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm text-rosa-fuerte">
+                        <i class="fas fa-shopping-basket text-lg"></i>
+                    </div>
+                    <h2 class="font-serif text-2xl font-bold text-gray-800">Tu Canasta</h2>
+                </div>
+                <button onclick="toggleCartDrawer()" class="text-gray-400 hover:text-rosa-fuerte bg-white w-8 h-8 rounded-full shadow-sm flex items-center justify-center transition-colors">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- Lista de Productos en el Carrito -->
+            <div class="flex-1 overflow-y-auto p-6 space-y-4 bg-white" id="cart-items-container">
+                @forelse($itemsCarrito as $item)
+                    <div class="flex gap-4 p-3 bg-gray-50 rounded-2xl border border-gray-100">
+                        <div class="w-20 h-20 rounded-xl overflow-hidden bg-white shrink-0">
+                            @if($item->producto && $item->producto->foto)
+                                <img src="{{ asset('storage/' . $item->producto->foto) }}" class="w-full h-full object-cover">
+                            @else
+                                <div class="w-full h-full flex items-center justify-center"><i class="fas fa-cake text-gray-300 text-2xl"></i></div>
+                            @endif
+                        </div>
+                        <div class="flex-1 flex flex-col justify-center">
+                            <h4 class="font-bold text-gray-800 text-sm line-clamp-1">{{ $item->producto->nombre_p ?? 'Producto' }}</h4>
+                            <p class="text-xs text-gray-400 mb-2">Cantidad: <span class="font-bold text-gray-600">{{ $item->cantidad }}</span></p>
+                            <p class="font-black text-rosa-fuerte text-sm">${{ number_format(($item->producto->precio ?? 0) * $item->cantidad, 2) }}</p>
+                        </div>
+                    </div>
+                @empty
+                    <div class="h-full flex flex-col items-center justify-center text-center opacity-50 py-10" id="empty-cart-msg">
+                        <i class="fas fa-shopping-basket text-6xl text-gray-300 mb-4"></i>
+                        <p class="font-bold text-gray-600">Tu canasta está vacía</p>
+                        <p class="text-sm text-gray-400">¡Agrega algunos pasteles deliciosos!</p>
+                    </div>
+                @endforelse
+            </div>
+
+            <!-- Total y Botón de Cobro -->
+            <div class="p-6 bg-white border-t border-pink-100 shadow-[0_-10px_20px_rgba(0,0,0,0.02)]">
+                <div class="flex justify-between items-center mb-6">
+                    <span class="text-gray-500 font-bold uppercase tracking-widest text-xs">Total Estimado</span>
+                    <span class="font-black text-2xl text-gray-800" id="cart-total-price">${{ number_format($totalCarrito, 2) }}</span>
+                </div>
+                <!-- IMPORTANTE: Aquí debes poner la ruta a donde finaliza la compra tu cliente -->
+                <a href="{{ route('cliente.carrito') ?? '#' }}" class="w-full block text-center bg-rosa-fuerte text-white font-bold py-4 rounded-xl shadow-lg shadow-pink-200 hover:bg-rosa-hover transition-colors tracking-widest uppercase text-sm">
+                    Finalizar Compra <i class="fas fa-arrow-right ml-2"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    @endif
+    @endauth
 
     <!-- CONTENIDO -->
     <main class="flex-grow">
@@ -206,28 +291,44 @@
         </div>
     </footer>
 
-    <!-- Scripts -->
+    <!-- Scripts Generales -->
     <script>
-        // Menú Móvil Principal
+        // Menú Móvil
         const btn = document.getElementById('mobile-menu-btn');
         const menu = document.getElementById('mobile-menu');
+        if (btn && menu) { btn.addEventListener('click', () => { menu.classList.toggle('hidden'); }); }
 
-        if (btn && menu) {
-            btn.addEventListener('click', () => {
-                menu.classList.toggle('hidden');
-            });
-        }
-
-        // Acordeón de Productos Móvil
         const prodBtn = document.getElementById('mobile-productos-btn');
         const prodMenu = document.getElementById('mobile-productos-menu');
         const chevron = document.getElementById('mobile-chevron');
-
         if (prodBtn && prodMenu) {
             prodBtn.addEventListener('click', () => {
                 prodMenu.classList.toggle('hidden');
                 chevron.classList.toggle('rotate-180');
             });
+        }
+
+        // --- LÓGICA DEL CARRITO LATERAL ---
+        function toggleCartDrawer() {
+            const drawer = document.getElementById('cart-drawer');
+            const overlay = document.getElementById('cart-overlay');
+            const content = document.getElementById('cart-content');
+
+            if (drawer.classList.contains('hidden')) {
+                // Abrir
+                drawer.classList.remove('hidden');
+                setTimeout(() => {
+                    overlay.classList.remove('opacity-0');
+                    content.classList.remove('translate-x-full');
+                }, 10);
+            } else {
+                // Cerrar
+                overlay.classList.add('opacity-0');
+                content.classList.add('translate-x-full');
+                setTimeout(() => {
+                    drawer.classList.add('hidden');
+                }, 500);
+            }
         }
     </script>
 </body>
