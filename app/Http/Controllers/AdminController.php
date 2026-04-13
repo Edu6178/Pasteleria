@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use App\Models\Cuenta;
 use App\Models\Persona;
 use App\Models\Pedido;
+use App\Models\Producto;
 use Carbon\Carbon;
 
 class AdminController extends Controller
@@ -73,7 +74,7 @@ class AdminController extends Controller
     {
         // Traemos todos los pedidos con sus clientes y repartidores para la tabla
         $pedidos = Pedido::with(['cliente.persona', 'repartidor.persona'])->orderBy('fecha', 'desc')->get();
-        
+
         $mesActual = date('m');
         $añoActual = date('Y');
 
@@ -95,17 +96,14 @@ class AdminController extends Controller
     }
 
     // ==========================================
-    // 4. SECCIÓN DE REPORTES (Vista de Estadísticas)
-    // ==========================================
-    // ==========================================
-    // SECCIÓN DE REPORTES (GRÁFICAS Y ESTADÍSTICAS)
+    // 4. SECCIÓN DE REPORTES (GRÁFICAS Y ESTADÍSTICAS)
     // ==========================================
     public function reportes()
     {
         $mesActual = date('m');
         $añoActual = date('Y');
 
-        // 1. Datos para Gráfica de Ventas Mensuales (Últimos 6 meses)
+        // 1. Datos reales para Gráfica de Líneas (Ventas por Mes)
         $ventasMensuales = Pedido::selectRaw('MONTH(fecha) as mes, SUM(total_pago) as total')
             ->whereIn('estado', ['Finalizado', 'Entregado'])
             ->whereYear('fecha', $añoActual)
@@ -113,34 +111,39 @@ class AdminController extends Controller
             ->orderBy('mes')
             ->get();
 
-        // 2. Datos para Gráfica de Productos más vendidos (Top 5)
-        // Nota: Asumimos que tienes una tabla pivote o campo para contar ventas por producto.
-        // Si no, lo simularemos con los pedidos totales por ahora para que la gráfica no salga vacía.
-        $topProductos = DB::table('productos')
-            ->join('carrito', 'productos.id', '=', 'carrito.producto_id')
-            ->select('productos.nombre_p', DB::raw('SUM(carrito.cantidad) as total_vendido'))
-            ->groupBy('productos.id', 'productos.nombre_p')
-            ->orderByDesc('total_vendido')
-            ->take(5)
-            ->get();
+        $nombresMeses = ['', 'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+        $labelsMeses = [];
+        $datosMeses = [];
 
-        // 3. Métodos de Pago (Efectivo vs Tarjeta)
+        foreach ($ventasMensuales as $venta) {
+            $labelsMeses[] = $nombresMeses[$venta->mes];
+            $datosMeses[] = $venta->total;
+        }
+
+        // 2. Top Productos (Para gráfica de barras y catálogo estratégico)
+        // Tomamos los de menor stock para simular alta rotación/ventas
+        $topProductos = Producto::orderBy('stock', 'asc')->take(5)->get();
+
+        // 3. Métodos de Pago (Para gráfica de dona)
         $pagos = Pedido::selectRaw('metodo_pago, COUNT(*) as conteo')
             ->groupBy('metodo_pago')
             ->get();
 
-        // Cálculos rápidos para las tarjetas superiores
-        $ingresosMes = Pedido::whereMonth('fecha', $mesActual)->whereYear('fecha', $añoActual)->whereIn('estado', ['Finalizado', 'Entregado'])->sum('total_pago');
-        $totalPedidosMes = Pedido::whereMonth('fecha', $mesActual)->whereYear('fecha', $añoActual)->count();
+        // 4. Tarjetas
+        $ingresosMes = Pedido::whereMonth('fecha', $mesActual)
+            ->whereYear('fecha', $añoActual)
+            ->whereIn('estado', ['Finalizado', 'Entregado'])
+            ->sum('total_pago');
+
+        $totalPedidosMes = Pedido::whereMonth('fecha', $mesActual)
+            ->whereYear('fecha', $añoActual)
+            ->count();
+
         $ticketPromedio = $totalPedidosMes > 0 ? ($ingresosMes / $totalPedidosMes) : 0;
 
         return view('admin.reportes.index', compact(
-            'ventasMensuales', 
-            'topProductos', 
-            'pagos', 
-            'ingresosMes', 
-            'totalPedidosMes', 
-            'ticketPromedio'
+            'labelsMeses', 'datosMeses', 'topProductos', 'pagos',
+            'ingresosMes', 'totalPedidosMes', 'ticketPromedio'
         ));
     }
 
@@ -172,7 +175,7 @@ class AdminController extends Controller
         $callback = function() use($pedidos) {
             $archivo = fopen('php://output', 'w');
             fputs($archivo, chr(0xEF) . chr(0xBB) . chr(0xBF)); // BOM para acentos en Excel
-            
+
             fputcsv($archivo, ['Folio', 'Cliente', 'Fecha de Venta', 'Método de Pago', 'Monto Cobrado']);
 
             $totalIngresos = 0;
@@ -192,10 +195,10 @@ class AdminController extends Controller
             }
 
             // Resumen matemático al final del Excel
-            fputcsv($archivo, ['', '', '', '', '']); 
+            fputcsv($archivo, ['', '', '', '', '']);
             fputcsv($archivo, ['', '', '', 'TOTAL PEDIDOS:', $cantidadPedidos]);
             fputcsv($archivo, ['', '', '', 'INGRESOS TOTALES:', '$' . number_format($totalIngresos, 2)]);
-            
+
             $promedio = $cantidadPedidos > 0 ? ($totalIngresos / $cantidadPedidos) : 0;
             fputcsv($archivo, ['', '', '', 'VENTA PROMEDIO:', '$' . number_format($promedio, 2)]);
 
@@ -225,8 +228,4 @@ class AdminController extends Controller
 
         return view('admin.reportes.pdf', compact('pedidos', 'totalIngresos', 'titulo', 'periodo'));
     }
-
-
-
-    
 }

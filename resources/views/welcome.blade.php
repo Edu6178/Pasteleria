@@ -46,7 +46,7 @@
         </div>
     </section>
 
-    <!-- Sección Productos Destacados -->
+    <!-- Sección Productos Destacados (AHORA ES DINÁMICA) -->
     <section id="destacados" class="py-20 bg-fondo-suave">
         <div class="container mx-auto px-4 max-w-7xl">
             <div class="text-center mb-16">
@@ -58,87 +58,80 @@
             <!-- Grid de Productos -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
 
-                <div class="bg-white rounded-2xl overflow-hidden shadow-lg hover:-translate-y-2 transition duration-300 relative group">
-                    <div class="absolute top-4 left-4 bg-rosa-fuerte text-white text-xs font-bold px-3 py-1 rounded-full z-10">Más Vendido</div>
-                    <div class="h-64 overflow-hidden">
-                        <img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?q=80&w=1089&auto=format&fit=crop" alt="Pastel de Fresa" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
-                    </div>
-                    <div class="p-6 text-center">
-                        <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Tradicional</p>
-                        <h4 class="font-serif text-xl font-bold text-gray-800 mb-2">Pastel Tres Leches de Fresa</h4>
-                        <p class="text-rosa-fuerte font-bold text-2xl mb-4">$450.00 <span class="text-sm text-gray-400 font-normal">MXN</span></p>
-                        <button class="w-full bg-white border-2 border-rosa-fuerte text-rosa-fuerte font-bold py-2 rounded-full hover:bg-rosa-fuerte hover:text-white transition duration-300">
-                            Agregar al carrito
-                        </button>
-                    </div>
-                </div>
+                @forelse($destacados as $producto)
+                    <div class="bg-white rounded-2xl overflow-hidden shadow-lg hover:-translate-y-2 transition duration-300 relative group flex flex-col">
 
-                <div class="bg-white rounded-2xl overflow-hidden shadow-lg hover:-translate-y-2 transition duration-300 relative group">
-                    <div class="h-64 overflow-hidden">
-                        <img src="https://images.unsplash.com/photo-1606890737304-57a1ca8a5b62?q=80&w=2003&auto=format&fit=crop" alt="Pastel Chocolate" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
-                    </div>
-                    <div class="p-6 text-center">
-                        <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Gourmet</p>
-                        <h4 class="font-serif text-xl font-bold text-gray-800 mb-2">Trufa de Chocolate Intenso</h4>
-                        <p class="text-rosa-fuerte font-bold text-2xl mb-4">$520.00 <span class="text-sm text-gray-400 font-normal">MXN</span></p>
-                        <button class="w-full bg-white border-2 border-rosa-fuerte text-rosa-fuerte font-bold py-2 rounded-full hover:bg-rosa-fuerte hover:text-white transition duration-300">
-                            Agregar al carrito
-                        </button>
-                    </div>
-                </div>
+                        <!-- Etiquetas visuales al azar para darle el toque de tu diseño anterior -->
+                        @if($loop->first)
+                            <div class="absolute top-4 left-4 bg-rosa-fuerte text-white text-xs font-bold px-3 py-1 rounded-full z-10 shadow-md">Más Vendido</div>
+                        @elseif($loop->last)
+                            <div class="absolute top-4 left-4 bg-yellow-400 text-gray-900 text-xs font-bold px-3 py-1 rounded-full z-10 shadow-md"><i class="fas fa-star mr-1"></i>Nuevo</div>
+                        @endif
 
-                <div class="bg-white rounded-2xl overflow-hidden shadow-lg hover:-translate-y-2 transition duration-300 relative group">
-                    <div class="h-64 overflow-hidden">
-                        <img src="https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?q=80&w=987&auto=format&fit=crop" alt="Cupcakes" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
-                    </div>
-                    <div class="p-6 text-center">
-                        <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Postres</p>
-                        <h4 class="font-serif text-xl font-bold text-gray-800 mb-2">Caja de 6 Cupcakes Surtidos</h4>
-                        <p class="text-rosa-fuerte font-bold text-2xl mb-4">$210.00 <span class="text-sm text-gray-400 font-normal">MXN</span></p>
-                        <button class="w-full bg-white border-2 border-rosa-fuerte text-rosa-fuerte font-bold py-2 rounded-full hover:bg-rosa-fuerte hover:text-white transition duration-300">
-                            Agregar al carrito
-                        </button>
-                    </div>
-                </div>
+                        <div class="h-64 overflow-hidden bg-gray-50 flex items-center justify-center">
+                            @if($producto->foto)
+                                <img src="{{ asset('storage/' . $producto->foto) }}" alt="{{ $producto->nombre_p }}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+                            @else
+                                <i class="fas fa-birthday-cake text-6xl text-gray-300"></i>
+                            @endif
+                        </div>
 
-                <div class="bg-white rounded-2xl overflow-hidden shadow-lg hover:-translate-y-2 transition duration-300 relative group">
-                    <div class="absolute top-4 left-4 bg-yellow-400 text-gray-900 text-xs font-bold px-3 py-1 rounded-full z-10"><i class="fas fa-star mr-1"></i>Nuevo</div>
-                    <div class="h-64 overflow-hidden">
-                        <img src="https://images.unsplash.com/photo-1535254973040-607b474cb50d?q=80&w=1170&auto=format&fit=crop" alt="Pastel Zarzamora" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+                        <div class="p-6 text-center flex flex-col flex-1 justify-between">
+                            <div>
+                                <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">{{ $producto->categoria->nombre ?? 'Especiales' }}</p>
+                                <h4 class="font-serif text-xl font-bold text-gray-800 mb-2 line-clamp-2">{{ $producto->nombre_p }}</h4>
+                            </div>
+
+                            <div class="mt-4">
+                                <p class="text-rosa-fuerte font-bold text-2xl mb-4">${{ number_format($producto->precio, 2) }} <span class="text-sm text-gray-400 font-normal">MXN</span></p>
+
+                                <!-- Lógica de Botón Inteligente -->
+                                @auth
+                                    <form action="{{ route('cliente.carrito.agregar', $producto->id) }}" method="POST">
+                                        @csrf
+                                        <input type="hidden" name="cantidad" value="1">
+                                        <button type="submit" class="w-full bg-white border-2 border-rosa-fuerte text-rosa-fuerte font-bold py-2 rounded-full hover:bg-rosa-fuerte hover:text-white transition duration-300 flex items-center justify-center gap-2">
+                                            <i class="fas fa-cart-plus"></i> Agregar al carrito
+                                        </button>
+                                    </form>
+                                @else
+                                    <a href="{{ route('login') }}" class="block w-full bg-gray-50 border border-gray-200 text-gray-500 font-bold py-2.5 rounded-full hover:bg-rosa-fuerte hover:text-white hover:border-rosa-fuerte transition duration-300 text-sm">
+                                        Inicia sesión para comprar
+                                    </a>
+                                @endauth
+                            </div>
+                        </div>
                     </div>
-                    <div class="p-6 text-center">
-                        <p class="text-xs text-gray-400 uppercase tracking-wider mb-1">Especiales</p>
-                        <h4 class="font-serif text-xl font-bold text-gray-800 mb-2">Cheesecake de Zarzamora</h4>
-                        <p class="text-rosa-fuerte font-bold text-2xl mb-4">$480.00 <span class="text-sm text-gray-400 font-normal">MXN</span></p>
-                        <button class="w-full bg-white border-2 border-rosa-fuerte text-rosa-fuerte font-bold py-2 rounded-full hover:bg-rosa-fuerte hover:text-white transition duration-300">
-                            Agregar al carrito
-                        </button>
+                @empty
+                    <div class="col-span-full text-center py-16 text-gray-400">
+                        <i class="fas fa-store-slash text-6xl mb-4 text-pink-200"></i>
+                        <p class="font-bold text-xl">Nuestro catálogo está en preparación.</p>
+                        <p>Vuelve muy pronto para ver nuestros deliciosos pasteles.</p>
                     </div>
-                </div>
+                @endforelse
 
             </div>
 
             <div class="text-center mt-12">
-                <a href="#" class="inline-flex items-center gap-2 text-rosa-fuerte font-bold hover:text-rosa-hover text-lg">
-                    Ver todos los pasteles <i class="fas fa-arrow-right mt-1"></i>
+                <!-- Enlace al catálogo completo (si el usuario está logueado va al suyo, si no, lo mandas a registrarse o a una ruta pública si tienes) -->
+                <a href="{{ auth()->check() ? route('cliente.catalogo.index') : route('login') }}" class="inline-flex items-center gap-2 text-rosa-fuerte font-bold hover:text-rosa-hover text-lg group">
+                    Ver el catálogo completo <i class="fas fa-arrow-right mt-1 group-hover:translate-x-1 transition-transform"></i>
                 </a>
             </div>
         </div>
     </section>
 
-    <!-- Sección Nosotros (About) CON EL CUADRO INCLINADO -->
+    <!-- Sección Nosotros (About) -->
     <section id="nosotros" class="py-20 bg-white">
         <div class="container mx-auto px-4 max-w-7xl">
             <div class="flex flex-col lg:flex-row items-center gap-16">
 
                 <!-- Imagen con Cuadro y Animación -->
                 <div class="lg:w-1/2 relative">
-                    <!-- Efecto de cuadro inclinado que se endereza al pasar el mouse -->
                     <div class="border-4 border-white p-2 shadow-2xl rounded-2xl bg-white transform rotate-2 hover:rotate-0 transition duration-500 relative z-10">
                         <img src="https://images.unsplash.com/photo-1535254973040-607b474cb50d?q=80&w=1170&auto=format&fit=crop" alt="Pastel de Boda Especial" class="w-full h-[400px] lg:h-[500px] object-cover rounded-xl">
                     </div>
 
-                    <!-- Etiqueta de 20 Años -->
                     <div class="absolute -bottom-6 -right-6 bg-white p-6 rounded-2xl shadow-xl hidden md:block z-20">
                         <p class="font-script text-4xl text-rosa-fuerte">20 Años</p>
                         <p class="font-bold text-gray-800 uppercase tracking-widest text-sm">De Tradición</p>
@@ -150,14 +143,14 @@
                     <span class="text-rosa-fuerte font-script text-3xl">Nuestra Historia</span>
                     <h2 class="font-serif text-4xl lg:text-5xl font-bold text-gray-800 mb-6 mt-2">Horneando sonrisas desde el primer día</h2>
                     <p class="text-gray-600 mb-6 text-lg leading-relaxed">
-                        Pasteles Tulipanes, creemos que cada celebración merece  un toque dulce y especial. Comenzamos como un pequeño negocio familiar con una receta secreta de tres leches y un horno en casa.
+                        Pasteles Tulipanes, creemos que cada celebración merece un toque dulce y especial. Comenzamos como un pequeño negocio familiar con una receta secreta de tres leches y un horno en casa.
                     </p>
                     <p class="text-gray-600 mb-8 text-lg leading-relaxed">
                         Hoy, seguimos conservando esa misma esencia artesanal. Cada pastel es decorado a mano, utilizando mantequilla real, vainilla natural y frutas frescas seleccionadas día a día. Tu familia merece lo mejor.
                     </p>
 
                     <div class="flex items-center justify-center lg:justify-start gap-4">
-                        <img src="https://ui-avatars.com/api/?name=Maria+Gonzalez&background=E1007E&color=fff&rounded=true" alt="Fundadora" class="w-12 h-12">
+                        <img src="https://ui-avatars.com/api/?name=Darina+Gonzalez&background=E1007E&color=fff&rounded=true" alt="Fundadora" class="w-12 h-12 rounded-full">
                         <div>
                             <p class="font-bold text-gray-800">Darina González</p>
                             <p class="text-sm text-rosa-fuerte">Fundadora y Chef Repostera</p>

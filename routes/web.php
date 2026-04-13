@@ -10,6 +10,8 @@ use App\Http\Controllers\PromocionController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\PedidoController;
 use App\Http\Controllers\ClienteController;
+use App\Models\Producto;
+use App\Models\Categoria;
 
 
 /*
@@ -17,8 +19,35 @@ use App\Http\Controllers\ClienteController;
 | Rutas Públicas
 |--------------------------------------------------------------------------
 */
-Route::get('/', function () { return view('welcome'); })->name('home');
-Route::get('/pasteles', function () { return view('pasteles'); })->name('pasteles');
+
+Route::get('/', function () {
+    // Buscamos los 4 pasteles para la portada
+    $destacados = Producto::with('categoria')->inRandomOrder()->take(4)->get();
+
+    // Se los mandamos a la vista
+    return view('welcome', compact('destacados'));
+})->name('home');
+
+
+Route::get('/productos', function (\Illuminate\Http\Request $request) {
+    $query = \App\Models\Producto::with('categoria');
+
+    if ($request->has('categoria')) {
+        $query->where('categoria_id', $request->categoria);
+    }
+
+    $productos = $query->get();
+    $categorias = \App\Models\Categoria::all();
+
+    // Como tú le llamaste a tu archivo "pasteles.blade.php" en el paso anterior, lo dejamos así:
+    return view('pasteles', compact('productos', 'categorias'));
+})->name('productos');
+
+Route::get('/producto/{id}', function ($id) {
+    $producto = \App\Models\Producto::with('categoria')->findOrFail($id);
+    return view('producto_detalle', compact('producto'));
+})->name('producto.detalle');
+
 Route::get('/nosotros', function () { return view('nosotros'); })->name('nosotros');
 Route::get('/contacto', function () { return view('contacto'); })->name('contacto');
 
@@ -53,10 +82,10 @@ Route::middleware('auth')->group(function () {
     |--------------------------------------------------------------------------
     */
     Route::prefix('empleado')->group(function () {
-        
+
         // Historial de Producción (Excel Mensual)
         Route::get('/produccion', [UserController::class, 'historialProduccion'])->name('empleado.produccion');
-        
+
         // Inventario Seguro (Solo Lectura)
         Route::get('/inventario', [ProductoController::class, 'inventarioEmpleado'])->name('empleado.inventario');
 
@@ -83,7 +112,7 @@ Route::middleware('auth')->group(function () {
     |--------------------------------------------------------------------------
     */
     Route::prefix('admin')->group(function () {
-        
+
         // CRUD Productos
         Route::get('/productos', [ProductoController::class, 'index'])->name('admin.productos.index');
         Route::post('/productos', [ProductoController::class, 'store'])->name('admin.productos.store');
@@ -106,7 +135,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/empleados-pendientes', [UserController::class, 'pendientes'])->name('admin.empleados.pendientes');
         Route::post('/aprobar-empleado/{id}', [UserController::class, 'aprobar'])->name('admin.empleados.aprobar');
         Route::delete('/rechazar-empleado/{id}', [UserController::class, 'rechazar'])->name('admin.empleados.rechazar');
-        
+
         Route::get('/clientes', [UserController::class, 'clientes'])->name('admin.clientes.index');
         Route::get('/empleados', [UserController::class, 'empleados'])->name('admin.empleados.index');
         Route::delete('/usuarios/{id}', [UserController::class, 'destroy'])->name('admin.usuarios.destroy');
@@ -118,16 +147,16 @@ Route::middleware('auth')->group(function () {
         Route::put('/configuracion', [AdminController::class, 'configuracionUpdate'])->name('admin.configuracion.update');
 
         Route::get('/admin/pedidos', [App\Http\Controllers\AdminController::class, 'pedidos'])->name('admin.pedidos.index');
-    
+
         // Rutas para Exportar (Excel y PDF) - Le pasamos 'mes' o 'ano' por la URL
         Route::get('/admin/reportes/excel/{periodo}', [App\Http\Controllers\AdminController::class, 'exportarExcel'])->name('admin.reportes.excel');
         Route::get('/admin/reportes/pdf/{periodo}', [App\Http\Controllers\AdminController::class, 'exportarPdf'])->name('admin.reportes.pdf');
         Route::get('/admin/reportes', [App\Http\Controllers\AdminController::class, 'reportes'])->name('admin.reportes.index');
     });
 
-    
+
     Route::prefix('cliente')->group(function () {
-        
+
         // Catálogo y Detalles
         Route::get('/catalogo', [ClienteController::class, 'index'])->name('cliente.catalogo.index');
         Route::get('/catalogo/{id}', [ClienteController::class, 'show'])->name('cliente.catalogo.show');
