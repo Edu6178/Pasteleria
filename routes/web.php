@@ -181,8 +181,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/pedidos/{id}/factura', [App\Http\Controllers\ClienteController::class, 'factura'])->name('cliente.pedidos.factura');
 
     // Mi Perfil
-    Route::get('/perfil', [App\Http\Controllers\ClienteController::class, 'perfil'])->name('cliente.perfil');
-    Route::put('/perfil/actualizar', [App\Http\Controllers\ClienteController::class, 'actualizarPerfil'])->name('cliente.perfil.actualizar');
+        Route::get('/mi-perfil', [App\Http\Controllers\PerfilController::class, 'edit'])->name('perfil.edit');
+        Route::put('/mi-perfil', [App\Http\Controllers\PerfilController::class, 'update'])->name('perfil.update');
 
     // Métodos de Pago
     Route::get('/metodos-pago', [App\Http\Controllers\ClienteController::class, 'metodosPago'])->name('cliente.metodos_pago');

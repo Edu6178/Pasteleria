@@ -13,7 +13,7 @@
         <h1 class="font-serif text-2xl font-bold text-rosa-fuerte tracking-tight">Tulipanes</h1>
     </div>
 
-    
+
         <a href="{{ route('dashboard') }}" class="flex items-center gap-4 px-5 py-4 rounded-2xl font-bold text-[15px] {{ request()->routeIs('dashboard') ? $activo : $inactivo }}">
             <i class="fas fa-home text-lg w-6 text-center"></i>
             <span>Mi Panel</span>
@@ -64,7 +64,7 @@
 
         <p class="px-5 pt-8 pb-3 text-[10px] font-black text-gray-300 uppercase tracking-[0.2em]">Configuración</p>
 
-        <a href="{{ route('admin.perfil.index') }}" class="flex items-center gap-4 px-5 py-4 rounded-2xl font-bold text-[15px] {{ request()->routeIs('admin.perfil.*') ? $activo : $inactivo }}">
+        <a href="{{ route('perfil.edit') }}" class="flex items-center gap-4 px-5 py-4 rounded-2xl font-bold text-[15px] {{ request()->routeIs('admin.perfil.*') ? $activo : $inactivo }}">
             <i class="fas fa-user-circle text-lg w-6 text-center"></i>
             <span>Mi Perfil</span>
         </a>

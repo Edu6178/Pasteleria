@@ -7,8 +7,8 @@ class Cuenta extends Authenticatable {
     protected $table = 'cuentas';
     public $timestamps = false;
 
-    // Agregamos 'tipo_trabajador_id' a la lista para que se pueda guardar
-    protected $fillable = ['correo', 'password', 'username', 'rol_id', 'persona_id', 'aprobado', 'tipo_trabajador_id'];
+    // ¡AQUÍ ESTÁ LA CORRECCIÓN! Agregamos 'foto' a la lista
+    protected $fillable = ['correo', 'password', 'username', 'rol_id', 'persona_id', 'aprobado', 'tipo_trabajador_id', 'foto'];
     protected $hidden = ['password'];
 
     public function rol() {
@@ -19,7 +19,6 @@ class Cuenta extends Authenticatable {
         return $this->belongsTo(Persona::class, 'persona_id', 'id');
     }
 
-    // La relación para saber su puesto
     public function tipoTrabajador() {
         return $this->belongsTo(TipoTrabajador::class, 'tipo_trabajador_id', 'id');
     }
