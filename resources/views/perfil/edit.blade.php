@@ -129,21 +129,23 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5 relative z-10">
                         <div class="md:col-span-2">
                             <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Correo Electrónico <span class="text-red-400">*</span></label>
-                            <input type="email" name="correo" value="{{ old('correo', auth()->user()->correo) }}" class="w-full px-5 py-3 rounded-xl bg-fondo-suave border border-pink-50 outline-none focus:border-rosa-fuerte transition-colors">
+                            <!-- Agregamos autocomplete="off" al correo para evitar que Chrome lo detecte como login -->
+                            <input type="email" name="correo" autocomplete="off" value="{{ old('correo', auth()->user()->correo) }}" class="w-full px-5 py-3 rounded-xl bg-fondo-suave border border-pink-50 outline-none focus:border-rosa-fuerte transition-colors">
                         </div>
 
-                        <!-- Campo Contraseña con OJO -->
+                        <!-- Campo Contraseña con OJO y Autocomplete -->
                         <div class="relative">
                             <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Nueva Contraseña</label>
-                            <input type="password" name="password" id="pass" placeholder="Mínimo 8 caracteres" class="w-full px-5 py-3 rounded-xl bg-fondo-suave border border-pink-50 outline-none focus:border-rosa-fuerte transition-colors">
+                            <input type="password" name="password" id="pass" placeholder="Mínimo 8 caracteres" autocomplete="new-password" class="w-full px-5 py-3 rounded-xl bg-fondo-suave border border-pink-50 outline-none focus:border-rosa-fuerte transition-colors">
                             <button type="button" onclick="togglePassword('pass', 'eye1')" class="absolute right-4 top-9 text-gray-400 hover:text-rosa-fuerte transition-colors focus:outline-none">
                                 <i id="eye1" class="fas fa-eye-slash"></i>
                             </button>
                         </div>
 
+                        <!-- Confirmación con Autocomplete -->
                         <div class="relative">
                             <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Confirmar Contraseña</label>
-                            <input type="password" name="password_confirmation" id="pass_conf" placeholder="Repite la contraseña" class="w-full px-5 py-3 rounded-xl bg-fondo-suave border border-pink-50 outline-none focus:border-rosa-fuerte transition-colors">
+                            <input type="password" name="password_confirmation" id="pass_conf" placeholder="Repite la contraseña" autocomplete="new-password" class="w-full px-5 py-3 rounded-xl bg-fondo-suave border border-pink-50 outline-none focus:border-rosa-fuerte transition-colors">
                             <button type="button" onclick="togglePassword('pass_conf', 'eye2')" class="absolute right-4 top-9 text-gray-400 hover:text-rosa-fuerte transition-colors focus:outline-none">
                                 <i id="eye2" class="fas fa-eye-slash"></i>
                             </button>

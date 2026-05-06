@@ -98,7 +98,7 @@
                 <!-- Menú Oculto (Aparece al pasar el mouse por encima) -->
                 <div class="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-pink-50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50 overflow-hidden transform origin-top-right group-hover:scale-100 scale-95">
                     <!-- Ir al perfil -->
-                    <a href="{{ url('/mi-perfil') }}" class="block px-4 py-3 text-sm font-bold text-gray-700 hover:bg-rosa-claro hover:text-rosa-fuerte transition-colors">
+                    <a href="{{ route('admin.perfil.index') }}" class="block px-4 py-3 text-sm font-bold text-gray-700 hover:bg-rosa-claro hover:text-rosa-fuerte transition-colors">
                         <i class="fas fa-user-circle mr-2 text-rosa-fuerte"></i> Editar Perfil
                     </a>
                     <!-- Botón directo de Cerrar Sesión -->

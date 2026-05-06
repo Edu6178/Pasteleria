@@ -28,18 +28,31 @@ class AdminController extends Controller
         $cuenta = Auth::user();
         $persona = $cuenta->persona;
 
-        $request->validate([
+        // --- TRUCO ANTI-AUTOCOMPLETADO ---
+        if ($request->filled('password')) {
+            if (Hash::check($request->password, $cuenta->password) || trim($request->password) === '') {
+                $request->request->remove('password');
+                $request->request->remove('password_confirmation');
+            }
+        }
+
+        $reglas = [
             'nombre' => 'required|string|max:50',
             'apellido_p' => 'required|string|max:50',
             'correo' => 'required|email|unique:cuentas,correo,' . $cuenta->id,
-            'password' => 'nullable|min:6|confirmed'
-        ]);
+        ];
+
+        // Solo exigimos confirmación si de verdad escribió una contraseña nueva
+        if ($request->filled('password')) {
+            $reglas['password'] = 'required|min:8|confirmed';
+        }
+
+        $request->validate($reglas);
 
         // Actualizar datos de Persona
         $persona->update([
             'nombre' => $request->nombre,
             'apellido_p' => $request->apellido_p,
-            'apellido_m' => $request->apellido_m,
             'telefono' => $request->telefono,
         ]);
 

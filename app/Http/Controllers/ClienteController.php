@@ -27,8 +27,8 @@ class ClienteController extends Controller
     {
         $producto = Producto::with(['categoria', 'promociones'])->findOrFail($id);
         $relacionados = Producto::where('categoria_id', $producto->categoria_id)
-                                ->where('id', '!=', $id)
-                                ->take(4)->get();
+            ->where('id', '!=', $id)
+            ->take(4)->get();
         return view('cliente.catalog.show', compact('producto', 'relacionados'));
     }
 
@@ -42,33 +42,28 @@ class ClienteController extends Controller
     }
 
     // ==========================================
-    // 2. FAVORITOS (WISHLIST) - ¡NUEVO!
+    // 2. FAVORITOS (WISHLIST)
     // ==========================================
     public function favoritos()
     {
-        // Traemos todos los favoritos del cliente logueado
         $favoritos = Favorito::with('producto.categoria')
-                    ->where('cuenta_id', Auth::id())
-                    ->get();
-                    
+            ->where('cuenta_id', Auth::id())
+            ->get();
+
         return view('cliente.favoritos.index', compact('favoritos'));
     }
 
     public function toggleFavorito($producto_id)
     {
         $cuentaId = Auth::id();
-        
-        // Verificamos si el cliente ya le había dado corazón a este pastel
         $favorito = Favorito::where('cuenta_id', $cuentaId)
-                            ->where('producto_id', $producto_id)
-                            ->first();
+            ->where('producto_id', $producto_id)
+            ->first();
 
         if ($favorito) {
-            // Si ya lo tenía, lo borramos (Corazón gris)
             $favorito->delete();
             return response()->json(['status' => 'removed', 'message' => 'Eliminado de favoritos']);
         } else {
-            // Si no lo tenía, lo agregamos (Corazón rojo)
             Favorito::create([
                 'cuenta_id' => $cuentaId,
                 'producto_id' => $producto_id
@@ -78,7 +73,7 @@ class ClienteController extends Controller
     }
 
     // ==========================================
-    // 3. CARRITO DE COMPRAS
+    // 3. CARRITO DE COMPRAS (CORREGIDO)
     // ==========================================
     public function carrito()
     {
@@ -91,12 +86,23 @@ class ClienteController extends Controller
     {
         $cantidad = $request->input('cantidad', 1);
         $item = Carrito::where('cuenta_id', Auth::id())->where('producto_id', $id)->first();
-
         $producto = Producto::findOrFail($id);
+
+        // Sumamos lo que ya tiene en el carrito + lo que intenta agregar ahora
         $cantidadTotal = $item ? $item->cantidad + $cantidad : $cantidad;
 
+        // VERIFICACIÓN ESTRICTA DE STOCK
         if ($cantidadTotal > $producto->stock) {
-            return back()->with('error', 'Lo sentimos, solo tenemos ' . $producto->stock . ' unidades disponibles.');
+            $enCarrito = $item ? $item->cantidad : 0;
+            $msjError = "Stock excedido. Ya tienes {$enCarrito} en tu carrito y solo hay {$producto->stock} en existencia.";
+
+            // Si la petición viene desde el botón "Añadir al carrito" (JavaScript)
+            if ($request->header('X-Fetch-Request') == 'true') {
+                return response()->json(['error' => $msjError], 400); // 400 = Bad Request
+            }
+
+            // Si viene desde el catálogo normal
+            return back()->with('error', $msjError);
         }
 
         if ($item) {
@@ -108,6 +114,7 @@ class ClienteController extends Controller
                 'cantidad' => $cantidad
             ]);
         }
+
         return back()->with('success', '¡Añadido al carrito!');
     }
 
@@ -142,9 +149,9 @@ class ClienteController extends Controller
             'cuenta_id'            => Auth::id(),
             'nombre_identificador' => $request->nombre_identificador,
             'calle'                => $request->calle,
-            'numero_ext'           => $request->numero_ext, 
+            'numero_ext'           => $request->numero_ext,
             'colonia'              => $request->colonia,
-            'codigo_postal'        => $request->codigo_postal, 
+            'codigo_postal'        => $request->codigo_postal,
             'es_principal'         => $esLaPrimera
         ]);
 
@@ -164,7 +171,7 @@ class ClienteController extends Controller
     {
         $items = Carrito::with('producto')->where('cuenta_id', Auth::id())->get();
         if ($items->isEmpty()) return redirect()->route('cliente.carrito');
-        
+
         $direcciones = DB::table('direcciones_cliente')->where('cuenta_id', Auth::id())->get();
         return view('cliente.cart.checkout', compact('items', 'direcciones'));
     }
@@ -188,7 +195,7 @@ class ClienteController extends Controller
                 'metodo_pago' => $request->metodo_pago,
                 'total_pago' => $total
             ]);
-            
+
             foreach ($itemsCarrito as $item) {
                 $producto = $item->producto;
                 $nuevoStock = max(0, $producto->stock - $item->cantidad);
@@ -214,23 +221,23 @@ class ClienteController extends Controller
     public function compras()
     {
         $pedidos = Pedido::where('cuenta_id', Auth::id())->orderBy('fecha', 'desc')->get();
-        return view('cliente.pedidos.index', compact('pedidos')); 
+        return view('cliente.pedidos.index', compact('pedidos'));
     }
 
     public function perfil()
     {
         $usuario = Auth::user();
-        return view('cliente.perfil.index', compact('usuario')); 
+        return view('cliente.perfil.index', compact('usuario'));
     }
 
     public function actualizarPerfil(Request $request)
     {
         $usuario = Auth::user();
-        $usuario->username = $request->username; 
+        $usuario->username = $request->username;
         $usuario->correo = $request->correo;
-        
+
         if ($request->filled('password')) {
-            $usuario->password = bcrypt($request->password); 
+            $usuario->password = bcrypt($request->password);
         }
         $usuario->save();
 
