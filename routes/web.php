@@ -12,6 +12,12 @@ use App\Http\Controllers\PedidoController;
 use App\Http\Controllers\ClienteController;
 use App\Models\Producto;
 use App\Models\Categoria;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use App\Models\Cuenta;
+
 
 
 /*
@@ -19,6 +25,70 @@ use App\Models\Categoria;
 | Rutas Públicas
 |--------------------------------------------------------------------------
 */
+
+// 1. Mostrar vista para pedir el correo
+// 1. Mostrar vista para pedir el correo
+Route::get('/olvide-mi-contrasena', function () { 
+    return view('auth.forgot-password'); 
+})->name('password.request');
+
+// 2. Procesar el envío del correo con GMAIL
+Route::post('/olvide-mi-contrasena', function (Illuminate\Http\Request $request) { 
+    $request->validate(['correo' => 'required|email']);
+    $cuenta = Cuenta::where('correo', $request->correo)->first();
+
+    if ($cuenta) {
+        $token = Str::random(60);
+        
+        // Guardamos el token en la base de datos
+        DB::table('password_reset_tokens')->updateOrInsert(
+            ['email' => $cuenta->correo],
+            ['token' => Hash::make($token), 'created_at' => now()]
+        );
+
+        $url = route('password.reset', ['token' => $token, 'correo' => $cuenta->correo]);
+
+        // Enviamos el correo usando el SMTP de EcoValle
+        Mail::send('emails.recuperar', ['url' => $url, 'cuenta' => $cuenta], function($message) use ($cuenta) {
+            $message->to($cuenta->correo);
+            $message->subject('Recuperar contraseña - Pastelería Tulipanes');
+        });
+    }
+
+    return back()->with('status', 'Hemos enviado un enlace seguro para recuperar tu acceso. Por favor revisa tu bandeja de entrada o la carpeta de spam.'); 
+})->name('password.email');
+
+// 3. Mostrar el formulario para escribir la nueva contraseña
+Route::get('/restablecer-contrasena/{token}', function ($token, Illuminate\Http\Request $request) {
+    return view('auth.reset-password', ['token' => $token, 'correo' => $request->correo]);
+})->name('password.reset');
+
+// 4. Guardar la nueva contraseña en la base de datos
+Route::post('/restablecer-contrasena', function (Illuminate\Http\Request $request) {
+    $request->validate([
+        'correo' => 'required|email',
+        'password' => 'required|min:8|confirmed',
+        'token' => 'required'
+    ]);
+
+    $reset = DB::table('password_reset_tokens')->where('email', $request->correo)->first();
+
+    if (!$reset || !Hash::check($request->token, $reset->token)) {
+        return back()->withErrors(['correo' => 'El enlace de recuperación es inválido o ha expirado.']);
+    }
+
+    // Actualizamos la cuenta
+    $cuenta = Cuenta::where('correo', $request->correo)->first();
+    $cuenta->password = Hash::make($request->password);
+    $cuenta->save();
+
+    // Borramos el token usado
+    DB::table('password_reset_tokens')->where('email', $request->correo)->delete();
+
+    // Redirigimos al login con mensaje de éxito (CORREGIDO: Usamos with('success', ...) en lugar de withErrors)
+    return redirect()->route('login')->with('success', '¡Tu contraseña ha sido restablecida con éxito! Ya puedes iniciar sesión.')->withInput(['correo' => $request->correo]);
+})->name('password.update');
+
 
 Route::get('/', function () {
     // Buscamos los 4 pasteles para la portada

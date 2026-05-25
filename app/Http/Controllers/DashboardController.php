@@ -51,8 +51,28 @@ class DashboardController extends Controller
 
         } else {
 
-            // Vista por defecto para Clientes
-            return view('cliente.dashboard');
+            // --- DATOS PARA EL DASHBOARD DEL CLIENTE ---
+            $hora = date('H');
+            $saludo = ($hora < 12) ? 'Buenos días' : (($hora < 19) ? 'Buenas tardes' : 'Buenas noches');
+            
+            $nombreCliente = $cuenta->persona->nombre ?? $cuenta->username ?? 'amante del postre';
+
+            // Consultas del cliente
+            try {
+                $totalFavoritos = \App\Models\Favorito::where('cuenta_id', $cuenta->id)->count();
+                $itemsCarrito = \App\Models\Carrito::where('cuenta_id', $cuenta->id)->sum('cantidad');
+                $pedidosActivos = Pedido::where('cuenta_id', $cuenta->id)
+                                        ->whereNotIn('estado', ['Entregado', 'Cancelado'])
+                                        ->count();
+                $ultimosPedidos = Pedido::where('cuenta_id', $cuenta->id)
+                                        ->orderBy('fecha', 'desc')
+                                        ->take(3)
+                                        ->get();
+            } catch (\Exception $e) {
+                $totalFavoritos = 0; $itemsCarrito = 0; $pedidosActivos = 0; $ultimosPedidos = collect([]);
+            }
+
+            return view('cliente.dashboard', compact('saludo', 'nombreCliente', 'totalFavoritos', 'itemsCarrito', 'pedidosActivos', 'ultimosPedidos'));
         }
     }
 }

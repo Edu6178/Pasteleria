@@ -88,20 +88,16 @@ class ClienteController extends Controller
         $item = Carrito::where('cuenta_id', Auth::id())->where('producto_id', $id)->first();
         $producto = Producto::findOrFail($id);
 
-        // Sumamos lo que ya tiene en el carrito + lo que intenta agregar ahora
         $cantidadTotal = $item ? $item->cantidad + $cantidad : $cantidad;
 
-        // VERIFICACIÓN ESTRICTA DE STOCK
         if ($cantidadTotal > $producto->stock) {
             $enCarrito = $item ? $item->cantidad : 0;
             $msjError = "Stock excedido. Ya tienes {$enCarrito} en tu carrito y solo hay {$producto->stock} en existencia.";
 
-            // Si la petición viene desde el botón "Añadir al carrito" (JavaScript)
             if ($request->header('X-Fetch-Request') == 'true') {
-                return response()->json(['error' => $msjError], 400); // 400 = Bad Request
+                return response()->json(['error' => $msjError], 400);
             }
 
-            // Si viene desde el catálogo normal
             return back()->with('error', $msjError);
         }
 
@@ -182,6 +178,15 @@ class ClienteController extends Controller
             'direccion_id' => 'required',
             'metodo_pago' => 'required'
         ]);
+
+        // --- INICIO DE VALIDACIÓN DE SEGURIDAD ---
+        if ($request->metodo_pago === 'Tarjeta') {
+            $tieneTarjetas = DB::table('tarjetas_cliente')->where('cuenta_id', Auth::id())->exists();
+            if (!$tieneTarjetas) {
+                return back()->withErrors(['error' => 'No tienes tarjetas registradas para realizar este pago.']);
+            }
+        }
+        // --- FIN DE VALIDACIÓN DE SEGURIDAD ---
 
         $itemsCarrito = Carrito::with('producto')->where('cuenta_id', Auth::id())->get();
         $total = $itemsCarrito->sum(fn($i) => $i->producto->precio * $i->cantidad);

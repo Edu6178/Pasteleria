@@ -4,42 +4,18 @@
 
 @section('content')
 
-@php
-    // Obtenemos la hora para un saludo dinámico
-    $hora = date('H');
-    $saludo = ($hora < 12) ? 'Buenos días' : (($hora < 19) ? 'Buenas tardes' : 'Buenas noches');
-    
-    // Intentamos sacar el nombre del usuario, si no, un apodo cariñoso
-    $nombreCliente = auth()->user()->username ?? 'amante del postre';
-
-    // Consultas rápidas para las estadísticas (protegidas por try/catch por si faltan tablas)
-    try {
-        $totalFavoritos = \App\Models\Favorito::where('cuenta_id', auth()->id())->count();
-        $itemsCarrito = \App\Models\Carrito::where('cuenta_id', auth()->id())->sum('cantidad');
-        $pedidosActivos = \App\Models\Pedido::where('cuenta_id', auth()->id())
-                                           ->whereNotIn('estado', ['Entregado', 'Cancelado'])
-                                           ->count();
-        $ultimosPedidos = \App\Models\Pedido::where('cuenta_id', auth()->id())
-                                           ->orderBy('fecha', 'desc')
-                                           ->take(3)
-                                           ->get();
-    } catch (\Exception $e) {
-        $totalFavoritos = 0; $itemsCarrito = 0; $pedidosActivos = 0; $ultimosPedidos = collect([]);
-    }
-@endphp
-
 <div class="max-w-6xl mx-auto">
     
     <!-- Encabezado de Bienvenida -->
     <div class="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
             <p class="text-rosa-fuerte font-bold tracking-widest text-sm uppercase mb-1">{{ $saludo }}</p>
-            <h2 class="font-serif text-4xl font-bold text-gray-800">¡Hola, {{ ucfirst($nombreCliente) }}!</h2>
+            <h2 class="font-serif text-4xl font-bold text-gray-800">¡Hola, {{ explode(' ', trim($nombreCliente))[0] }}!</h2>
             <p class="text-gray-500 mt-2 text-lg">Bienvenido(a) a tu espacio dulce. ¿Qué se nos antoja hoy?</p>
         </div>
         <div class="hidden md:block">
             <span class="bg-white border border-pink-100 text-rosa-fuerte px-4 py-2 rounded-full text-sm font-bold shadow-sm">
-                <i class="fas fa-calendar-alt mr-2"></i> {{ now()->locale('es')->isoFormat('d [de] MMMM') }}
+                <i class="fas fa-calendar-alt mr-2"></i> {{ now()->locale('es')->isoFormat('D [de] MMMM') }}
             </span>
         </div>
     </div>
@@ -111,11 +87,11 @@
                     <i class="fas fa-percentage text-2xl"></i>
                     <span class="text-xs font-bold">Ofertas</span>
                 </a>
-                <a href="#" class="flex flex-col items-center gap-2 p-4 rounded-2xl hover:bg-rosa-claro/50 text-gray-500 hover:text-rosa-fuerte transition-colors">
+                <a href="{{ route('cliente.direcciones') }}" class="flex flex-col items-center gap-2 p-4 rounded-2xl hover:bg-rosa-claro/50 text-gray-500 hover:text-rosa-fuerte transition-colors">
                     <i class="fas fa-map-marker-alt text-2xl"></i>
                     <span class="text-xs font-bold">Direcciones</span>
                 </a>
-                <a href="{{ route('admin.perfil.index') }}" class="flex flex-col items-center gap-2 p-4 rounded-2xl hover:bg-rosa-claro/50 text-gray-500 hover:text-rosa-fuerte transition-colors">
+                <a href="{{ route('perfil.edit') }}" class="flex flex-col items-center gap-2 p-4 rounded-2xl hover:bg-rosa-claro/50 text-gray-500 hover:text-rosa-fuerte transition-colors">
                     <i class="fas fa-user-cog text-2xl"></i>
                     <span class="text-xs font-bold">Ajustes</span>
                 </a>
@@ -127,7 +103,8 @@
     <div>
         <div class="flex justify-between items-center mb-6">
             <h3 class="font-bold text-gray-800 uppercase tracking-widest text-sm">Estado de tus pedidos</h3>
-            <a href="#" class="text-xs font-bold text-rosa-fuerte hover:underline">Ver historial completo</a>
+            <!-- AQUI ESTÁ EL FIX: Mapeado correctamente a tu web.php -->
+            <a href="{{ route('cliente.compras') }}" class="text-xs font-bold text-rosa-fuerte hover:underline">Ver historial completo</a>
         </div>
 
         @if($ultimosPedidos->count() > 0)
@@ -148,7 +125,7 @@
                             <span class="px-3 py-1 rounded-full text-xs font-bold {{ $pedido->estado == 'Pendiente' ? 'bg-orange-50 text-orange-600 border border-orange-200' : 'bg-green-50 text-green-600 border border-green-200' }}">
                                 {{ $pedido->estado }}
                             </span>
-                            <a href="#" class="text-gray-400 hover:text-rosa-fuerte transition-colors">
+                            <a href="{{ route('cliente.compras') }}" class="text-gray-400 hover:text-rosa-fuerte transition-colors">
                                 <i class="fas fa-chevron-right"></i>
                             </a>
                         </div>
